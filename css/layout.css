@@ -402,14 +402,4 @@ textarea {
     flex: 1 1 auto !important;
     border-bottom: 1px solid var(--border);
   }
-
-  /* Курсор байгаа идэвхтэй блокийг тодруулах */
-  .preview-scroll .active-block {
-    background-color: var(--primary-soft);
-    border-radius: 6px;
-    box-shadow:
-      -8px 0 0 var(--primary-soft),
-      8px 0 0 var(--primary-soft);
-    transition: background-color 0.2s ease;
-  }
 }

@@ -319,11 +319,13 @@
   html,
   body {
     height: auto;
+    overflow: visible;
     background: #fff;
   }
   .app {
     display: block;
     height: auto;
+    overflow: visible;
     max-width: none;
     padding: 0;
   }
