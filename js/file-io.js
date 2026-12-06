@@ -8,8 +8,12 @@ let fsOk =
 let fileHandle = null;
 const MD_TYPES = [
   {
-    description: "Markdown",
-    accept: { "text/markdown": [".md", ".markdown", ".txt"] },
+    description: "Markdown & Word",
+    accept: {
+      "text/markdown": [".md", ".markdown", ".txt"],
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
+        [".docx"],
+    },
   },
 ];
 
@@ -27,6 +31,166 @@ function currentName() {
 function setDirty(v) {
   dirty = v;
   document.getElementById("filechip").classList.toggle("dirty", v);
+}
+
+function isDocxFile(file) {
+  return !!(file && /\.docx$/i.test(file.name || ""));
+}
+
+function toMdFileName(docxName) {
+  const base =
+    (docxName || "statement.docx").replace(/\.docx$/i, "").trim() ||
+    "statement";
+  return base + ".md";
+}
+
+function htmlToMarkdown(html) {
+  const box = document.createElement("div");
+  box.innerHTML = html;
+
+  function walk(node) {
+    if (node.nodeType === Node.TEXT_NODE) {
+      return node.textContent.replace(/\s+/g, " ");
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE) return "";
+
+    const tag = node.tagName.toLowerCase();
+    const inner = Array.from(node.childNodes).map(walk).join("");
+
+    switch (tag) {
+      case "h1":
+        return `\n# ${inner.trim()}\n\n`;
+      case "h2":
+        return `\n## ${inner.trim()}\n\n`;
+      case "h3":
+        return `\n### ${inner.trim()}\n\n`;
+      case "h4":
+        return `\n#### ${inner.trim()}\n\n`;
+      case "h5":
+        return `\n##### ${inner.trim()}\n\n`;
+      case "h6":
+        return `\n###### ${inner.trim()}\n\n`;
+      case "p": {
+        const t = inner.trim();
+        return t ? `${t}\n\n` : "";
+      }
+      case "br":
+        return "  \n";
+      case "strong":
+      case "b": {
+        const t = inner.trim();
+        return t ? `**${t}**` : "";
+      }
+      case "em":
+      case "i": {
+        const t = inner.trim();
+        return t ? `*${t}*` : "";
+      }
+      case "s":
+      case "del":
+      case "strike": {
+        const t = inner.trim();
+        return t ? `~~${t}~~` : "";
+      }
+      case "code":
+        return node.parentElement &&
+          node.parentElement.tagName.toLowerCase() === "pre"
+          ? inner
+          : `\`${inner.trim()}\``;
+      case "pre": {
+        const codeTxt = node.textContent.replace(/\n+$/, "");
+        return `\n\`\`\`\n${codeTxt}\n\`\`\`\n\n`;
+      }
+      case "blockquote": {
+        const lines = inner
+          .trim()
+          .split("\n")
+          .filter(Boolean)
+          .map((l) => `> ${l}`)
+          .join("\n");
+        return lines ? `\n${lines}\n\n` : "";
+      }
+      case "a": {
+        const href = (node.getAttribute("href") || "").trim();
+        const label = inner.trim() || href;
+        return href ? `[${label}](${href})` : label;
+      }
+      case "img": {
+        const src = (node.getAttribute("src") || "").trim();
+        const alt = (node.getAttribute("alt") || "зураг")
+          .replace(/[|\]]/g, " ")
+          .trim();
+        return src ? `![${alt}](${src})` : "";
+      }
+      case "ul": {
+        const items = Array.from(node.children)
+          .filter((el) => el.tagName.toLowerCase() === "li")
+          .map((li) => `- ${walk(li).trim()}`)
+          .filter((line) => line !== "- ");
+        return items.length ? `\n${items.join("\n")}\n\n` : "";
+      }
+      case "ol": {
+        const items = Array.from(node.children)
+          .filter((el) => el.tagName.toLowerCase() === "li")
+          .map((li, idx) => `${idx + 1}. ${walk(li).trim()}`)
+          .filter((line) => !/^\d+\.\s*$/.test(line));
+        return items.length ? `\n${items.join("\n")}\n\n` : "";
+      }
+      case "table": {
+        const rows = Array.from(node.querySelectorAll("tr"));
+        if (!rows.length) return "";
+        const grid = rows.map((tr) =>
+          Array.from(tr.children).map((cell) =>
+            walk(cell).trim().replace(/\n+/g, "<br>").replace(/\|/g, "\\|"),
+          ),
+        );
+        const cols = Math.max(...grid.map((r) => r.length));
+        if (!cols) return "";
+        const norm = grid.map((r) => [
+          ...r,
+          ...Array(cols - r.length).fill(""),
+        ]);
+        const head = `| ${norm[0].join(" | ")} |`;
+        const sep = `| ${Array(cols).fill("---").join(" | ")} |`;
+        const body = norm
+          .slice(1)
+          .map((r) => `| ${r.join(" | ")} |`)
+          .join("\n");
+        return `\n${head}\n${sep}\n${body ? body + "\n" : ""}\n`;
+      }
+      default:
+        return inner;
+    }
+  }
+
+  return (
+    walk(box)
+      .replace(/[ \t]+\n/g, "\n")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim() + "\n"
+  );
+}
+
+async function docxToMarkdown(file) {
+  if (typeof mammoth === "undefined" || !mammoth.convertToHtml) {
+    throw new Error(
+      "Mammoth.js сан ачаалагдаагүй байна. Интернэт холболтоо шалгана уу.",
+    );
+  }
+  const buf = await file.arrayBuffer();
+  const res = await mammoth.convertToHtml({ arrayBuffer: buf });
+  return htmlToMarkdown(res.value);
+}
+
+async function openFileObj(file, handle) {
+  if (!file) return;
+  if (isDocxFile(file)) {
+    const md = await docxToMarkdown(file);
+    loadText(toMdFileName(file.name), md, null);
+    setDirty(true);
+  } else {
+    loadText(file.name, await file.text(), handle || null);
+  }
 }
 
 function showModal({
@@ -223,7 +387,7 @@ async function openFile() {
         multiple: false,
       });
       const f = await h.getFile();
-      loadText(f.name, await f.text(), h);
+      await openFileObj(f, h);
       return;
     } catch (e) {
       if (e.name === "AbortError") return;
@@ -237,13 +401,16 @@ async function openFile() {
   document.getElementById("file-open-input").click();
 }
 
-function loadFile(event) {
+async function loadFile(event) {
   const f = event.target.files[0];
-  if (!f) return;
-  const reader = new FileReader();
-  reader.onload = (e) => loadText(f.name, e.target.result);
-  reader.readAsText(f, "utf-8");
   event.target.value = "";
+  if (!f) return;
+  try {
+    await openFileObj(f, null);
+  } catch (e) {
+    console.error(e);
+    alert("Файл уншиж чадсангүй: " + e.message);
+  }
 }
 
 function setDocOpen(v) {
