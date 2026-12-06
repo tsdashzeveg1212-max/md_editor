@@ -1,0 +1,538 @@
+.preview-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 32px 44px;
+  font-family: var(--font-serif);
+  color: var(--ink);
+  background: var(--surface);
+}
+
+/* Баримтын текстийг хэт сунгахгүй, уншихад эвтэйхэн өргөнд барина */
+.preview-scroll > * {
+  max-width: 860px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.preview-scroll h1 {
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--ink);
+  margin-top: 0;
+  margin-bottom: 18px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid var(--border);
+  letter-spacing: -0.02em;
+}
+.preview-scroll h2 {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-top: 28px;
+  margin-bottom: 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+.preview-scroll h3 {
+  font-size: 16.5px;
+  font-weight: 700;
+  margin-top: 22px;
+  margin-bottom: 8px;
+  color: var(--ink);
+}
+.preview-scroll h1,
+.preview-scroll h2,
+.preview-scroll hr {
+  clear: both;
+}
+
+.preview-scroll .doc-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--ink2);
+  padding-bottom: 8px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid var(--border);
+}
+.preview-scroll .doc-head b {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.preview-scroll .doc-foot {
+  clear: both;
+  margin-top: 36px;
+  padding-top: 10px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--ink3);
+  border-top: 1px solid var(--border);
+}
+
+.preview-scroll p {
+  margin-bottom: 14px;
+  line-height: 1.75;
+  font-size: 15px;
+}
+.preview-scroll ul,
+.preview-scroll ol {
+  margin-bottom: 14px;
+  padding-left: 24px;
+}
+.preview-scroll li {
+  margin: 6px 0;
+  line-height: 1.7;
+  font-size: 15px;
+}
+
+.preview-scroll code {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  background: var(--editor-bg);
+  border: 1px solid var(--border);
+  color: var(--rose-ink);
+  padding: 2px 6px;
+  border-radius: 5px;
+}
+
+.preview-scroll pre {
+  display: block;
+  width: 100%;
+  background: var(--editor-bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px 18px;
+  overflow-x: auto;
+  margin-bottom: 16px;
+  line-height: 1.55;
+}
+.preview-scroll pre code {
+  display: block;
+  background: none;
+  border: none;
+  color: var(--ink);
+  padding: 0;
+  font-size: 13px;
+}
+
+.preview-scroll .md-cols {
+  display: grid;
+  gap: 24px;
+  align-items: start;
+  margin-bottom: 12px;
+}
+.preview-scroll .md-col {
+  min-width: 0;
+}
+.preview-scroll .md-col > :first-child {
+  margin-top: 0;
+}
+
+.preview-scroll table {
+  border-collapse: collapse;
+  width: 100%;
+  margin-bottom: 18px;
+  font-size: 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.preview-scroll th,
+.preview-scroll td {
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+}
+.preview-scroll th {
+  background: var(--editor-bg);
+  color: var(--ink);
+  font-weight: 700;
+}
+.preview-scroll tr:nth-child(even) td {
+  background: rgba(241, 245, 249, 0.5);
+}
+[data-theme="dark"] .preview-scroll tr:nth-child(even) td {
+  background: rgba(30, 41, 59, 0.4);
+}
+
+.preview-scroll blockquote {
+  border-left: 3px solid var(--primary);
+  background: var(--primary-soft);
+  margin-bottom: 16px;
+  padding: 8px 16px;
+  border-radius: 0 6px 6px 0;
+  color: var(--ink2);
+}
+.preview-scroll blockquote p {
+  margin-bottom: 4px;
+}
+.preview-scroll blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+.preview-scroll hr {
+  border: none;
+  height: 1px;
+  background: var(--border);
+  margin: 28px auto;
+}
+.preview-scroll a {
+  color: var(--primary);
+  text-decoration: none;
+  font-weight: 500;
+}
+.preview-scroll a:hover {
+  text-decoration: underline;
+}
+.preview-scroll strong {
+  font-weight: 700;
+  color: var(--ink);
+}
+.preview-scroll em {
+  font-style: italic;
+}
+
+.preview-scroll img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 8px 0 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.preview-scroll img.img-left {
+  float: left;
+  margin: 4px 20px 12px 0;
+}
+.preview-scroll img.img-right {
+  float: right;
+  margin: 4px 0 12px 20px;
+}
+.preview-scroll img.img-center {
+  margin-left: auto;
+  margin-right: auto;
+}
+.preview-scroll img.is-selected {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  margin: 16px 0;
+  padding: 8px 0;
+}
+
+/* Кодын түлхүүр үгс */
+.preview-scroll .hljs-keyword,
+.preview-scroll .hljs-selector-tag {
+  color: var(--violet-ink);
+  font-weight: 600;
+}
+.preview-scroll .hljs-type,
+.preview-scroll .hljs-built_in,
+.preview-scroll .hljs-class .hljs-title,
+.preview-scroll .hljs-title.class_ {
+  color: var(--teal-ink);
+}
+.preview-scroll .hljs-title.function_,
+.preview-scroll .hljs-title {
+  color: var(--blue-ink);
+}
+.preview-scroll .hljs-string,
+.preview-scroll .hljs-char {
+  color: var(--ochre-ink);
+}
+.preview-scroll .hljs-number,
+.preview-scroll .hljs-literal {
+  color: var(--rose-ink);
+}
+.preview-scroll .hljs-meta,
+.preview-scroll .hljs-meta .hljs-keyword {
+  color: var(--rose-ink);
+}
+.preview-scroll .hljs-comment,
+.preview-scroll .hljs-doctag {
+  color: var(--ink3);
+  font-style: italic;
+}
+/* ===== Идэвхтэй засварлаж буй хэсгийг тодруулах (Active Block Indicator) ===== */
+.preview-scroll .active-block {
+  position: relative;
+  background-color: var(--primary-soft);
+  border-radius: 6px;
+  box-shadow:
+    -10px 0 0 var(--primary-soft),
+    10px 0 0 var(--primary-soft),
+    -13px 0 0 var(--primary);
+  transition: background-color 0.15s ease;
+}
+
+/* ===== Идэвхтэй засварлаж буй хэсгийг тодруулах ===== */
+.preview-scroll .active-block {
+  position: relative;
+  background-color: var(--primary-soft) !important;
+  border-radius: 6px;
+  box-shadow:
+    -10px 0 0 var(--primary-soft),
+    10px 0 0 var(--primary-soft),
+    -13px 0 0 var(--primary);
+  z-index: 20;
+}
+
+/* Хамгийн дээд давхаргад харагдах шошго */
+.preview-scroll .active-block::after {
+  content: attr(data-edit-label);
+  position: absolute;
+  top: -10px;
+  right: 0;
+  background: var(--primary);
+  color: #ffffff;
+  font-family: var(--font-ui);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 4px 8px;
+  border-radius: 5px;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+  z-index: 999; /* Бүх зүйлийн хамгийн дээр гарна */
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25);
+  white-space: nowrap;
+}
+
+/* Хүснэгтийн яг идэвхтэй нүдийг тодруулах */
+.preview-scroll td.active-cell,
+.preview-scroll th.active-cell {
+  outline: 2.5px solid var(--primary) !important;
+  outline-offset: -2px;
+  background-color: rgba(37, 99, 235, 0.14) !important;
+  position: relative;
+  z-index: 30;
+}
+
+/* Кодын блок доторх яг идэвхтэй мөрийг тодруулах */
+.preview-scroll .active-code-line {
+  display: inline-block;
+  width: 100%;
+  background: rgba(37, 99, 235, 0.16);
+  border-left: 3px solid var(--primary);
+  padding-left: 6px;
+  margin-left: -9px;
+  border-radius: 2px;
+}
+
+/* Энгийн текст доторх шууд анивчих курсор */
+.preview-scroll .live-caret {
+  position: relative;
+  display: inline-block;
+  width: 2px;
+  height: 1.15em;
+  background-color: var(--rose);
+  vertical-align: text-bottom;
+  margin: 0 -1px;
+  animation: caretBlink 1s infinite;
+  pointer-events: none;
+  z-index: 50;
+}
+
+@keyframes caretBlink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* ===== Идэвхтэй засварлаж буй хэсгийг тодруулах ===== */
+.preview-scroll .active-block {
+  position: relative;
+  background-color: var(--primary-soft) !important;
+  border-radius: 6px;
+  box-shadow:
+    -8px 0 0 var(--primary-soft),
+    8px 0 0 var(--primary-soft),
+    -11px 0 0 var(--primary);
+  z-index: 20;
+}
+
+.preview-scroll .active-block::after {
+  content: attr(data-edit-label);
+  position: absolute;
+  top: -18px;
+  left: -11px;
+  background: var(--primary);
+  color: #ffffff;
+  font-family: var(--font-ui);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  padding: 3px 7px;
+  border-radius: 4px 4px 4px 0;
+  pointer-events: none;
+  z-index: 999;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  white-space: nowrap;
+}
+
+/* Хүснэгтийн идэвхтэй нүд */
+.preview-scroll td.active-cell,
+.preview-scroll th.active-cell {
+  outline: 2px solid var(--primary) !important;
+  outline-offset: -2px;
+  background-color: rgba(37, 99, 235, 0.14) !important;
+  position: relative;
+  z-index: 30;
+}
+
+/* Кодын блок доторх идэвхтэй мөр */
+.preview-scroll .active-code-line {
+  display: inline-block;
+  width: 100%;
+  background: rgba(37, 99, 235, 0.16);
+  border-left: 3px solid var(--primary);
+  padding-left: 6px;
+  margin-left: -9px;
+}
+
+.preview-scroll .active-list-item {
+  background-color: var(--primary-soft);
+  outline: 1px solid var(--primary);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+
+/* Энгийн текст доторх анивчих курсор */
+.preview-scroll .live-caret {
+  position: relative;
+  display: inline-block;
+  width: 2px;
+  height: 1.15em;
+  background-color: var(--rose);
+  vertical-align: text-bottom;
+  margin: 0 -1px;
+  animation: caretBlink 1s infinite;
+  pointer-events: none;
+}
+
+@keyframes caretBlink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@media print {
+  .preview-scroll .active-block {
+    background-color: transparent !important;
+    box-shadow: none !important;
+  }
+  .preview-scroll .active-block::after,
+  .preview-scroll .live-caret {
+    display: none !important;
+  }
+  .preview-scroll td.active-cell,
+  .preview-scroll th.active-cell {
+    outline: none !important;
+    background-color: transparent !important;
+  }
+  .preview-scroll .active-code-line {
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+}
+
+/* Хэвлэх үед тодруулга болон шошгыг нуух */
+@media print {
+  .preview-scroll .active-block {
+    background-color: transparent !important;
+    box-shadow: none !important;
+  }
+  .preview-scroll .active-block::after {
+    display: none !important;
+  }
+}
+
+/* Badge нь scroll/overflow давхаргын гадна үргэлж урд харагдана */
+.preview-scroll .active-block::after {
+  content: none !important;
+}
+.active-edit-badge {
+  position: fixed;
+  z-index: 2147483647;
+  padding: 5px 9px;
+  border-radius: 5px;
+  background: var(--primary);
+  color: #fff;
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.3);
+}
+
+.active-edit-badge[hidden] {
+  display: none;
+}
+/* ===== Код болон Оролт/Гаралт хуулах жижиг icon товч ===== */
+.preview-scroll pre {
+  position: relative;
+}
+
+.copy-code-btn {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  color: var(--ink3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  cursor: pointer;
+  opacity: 0.75;
+  transition:
+    opacity 0.15s,
+    background 0.15s,
+    color 0.15s,
+    border-color 0.15s;
+  z-index: 5;
+}
+
+.copy-code-btn:hover {
+  opacity: 1;
+  background: var(--primary-soft);
+  color: var(--primary);
+  border-color: var(--primary);
+}
+
+.copy-code-btn.copied {
+  opacity: 1;
+  background: var(--teal);
+  color: #ffffff;
+  border-color: var(--teal);
+}
+
+@media print {
+  .copy-code-btn {
+    display: none !important;
+  }
+}

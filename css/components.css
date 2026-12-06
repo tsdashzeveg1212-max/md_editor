@@ -1,0 +1,351 @@
+/* Зургийн тохиргооны самбар */
+.imgpanel {
+  position: fixed;
+  z-index: 40;
+  width: 262px;
+  padding: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--rose);
+  border-radius: var(--radius);
+  box-shadow: 0 18px 40px -16px rgba(10, 18, 40, 0.45);
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  color: var(--ink);
+}
+.ip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 700;
+  color: var(--rose-ink);
+  margin-bottom: 10px;
+}
+.ip-head span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ip-x {
+  border: none;
+  background: transparent;
+  color: var(--ink3);
+  font-size: 16px;
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 6px;
+}
+.ip-x:hover {
+  background: var(--rose);
+  color: #fff;
+}
+.ip-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.ip-row label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 600;
+  color: var(--ink2);
+}
+.ip-row input {
+  width: 100%;
+  padding: 6px 9px;
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  background: var(--surface2);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+}
+.ip-row input:focus {
+  outline: 2px solid var(--rose);
+  outline-offset: 0;
+  border-color: transparent;
+}
+.ip-quick {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+.ip-quick button,
+.ip-wrap button {
+  flex: 1;
+  padding: 5px 0;
+  border: none;
+  border-radius: 7px;
+  background: var(--rose-soft);
+  color: var(--rose-ink);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.14s,
+    color 0.14s;
+}
+.ip-wrap button {
+  font-size: 17px;
+  padding: 5px 0 3px;
+}
+.ip-quick button:hover,
+.ip-wrap button:hover,
+.ip-wrap button.active {
+  background: var(--rose);
+  color: #fff;
+}
+.ip-quick button:focus-visible,
+.ip-wrap button:focus-visible,
+.ip-x:focus-visible {
+  outline: 2px solid var(--rose);
+  outline-offset: 2px;
+}
+.ip-label {
+  font-weight: 600;
+  color: var(--ink2);
+  margin-bottom: 4px;
+}
+.ip-wrap {
+  display: flex;
+  gap: 4px;
+}
+.ip-hint {
+  margin-top: 9px;
+  color: var(--ink3);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+/* Асуух цонх (Modal) */
+.modal-back {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(10, 18, 40, 0.5);
+}
+.modal {
+  width: min(430px, 100%);
+  padding: 22px 22px 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 5px solid var(--ochre);
+  border-radius: var(--radius);
+  box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.55);
+}
+.modal-icon {
+  font-size: 26px;
+  color: var(--ochre);
+  margin-bottom: 8px;
+}
+.modal h2 {
+  font-size: 16.5px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.modal p {
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--ink2);
+  margin-bottom: 18px;
+  word-break: break-word;
+}
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.mbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: 1px solid var(--border2);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.14s,
+    color 0.14s;
+}
+.mbtn:hover {
+  background: var(--surface2);
+}
+.mbtn:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+.mbtn-danger {
+  color: var(--rose-ink);
+  border-color: var(--rose-soft);
+  background: var(--rose-soft);
+}
+.mbtn-danger:hover {
+  background: var(--rose);
+  color: #fff;
+}
+.mbtn-main {
+  background: var(--blue);
+  color: #fff;
+  border-color: var(--blue);
+}
+.mbtn-main:hover {
+  background: var(--blue-ink);
+}
+.modal-input {
+  display: block;
+  width: 100%;
+  margin: -6px 0 16px;
+  padding: 9px 12px;
+  border: 1px solid var(--border2);
+  border-radius: 9px;
+  background: var(--surface2);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+.modal-input:focus {
+  outline: 2px solid var(--blue);
+  outline-offset: 0;
+  border-color: transparent;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.spin {
+  display: inline-block;
+  animation: spin 0.9s linear infinite;
+}
+.modal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: min(46vh, 340px);
+  overflow-y: auto;
+  margin: -6px 0 16px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface2);
+}
+.modal-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+}
+.modal-item i {
+  color: var(--rose);
+  font-size: 16px;
+  flex-shrink: 0;
+}
+.modal-item span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.modal-item:hover,
+.modal-item:focus-visible {
+  background: var(--blue-soft);
+  color: var(--blue-ink);
+  outline: none;
+}
+
+/* Хөтчийн Ctrl+P хэвлэх горим */
+@media print {
+  :root,
+  :root[data-theme="dark"] {
+    color-scheme: light;
+    --bg: #fff;
+    --surface: #fff;
+    --surface2: #f6f8fd;
+    --border: #dde4f2;
+    --border2: #c5d0e6;
+    --ink: #14213d;
+    --ink2: #4a5878;
+    --ink3: #8d9ab5;
+    --navy: #16285a;
+    --blue: #2f5bea;
+    --blue-ink: #2248c9;
+    --blue-soft: #e6edff;
+    --violet: #7b5cf0;
+    --violet-ink: #5d3fd6;
+    --teal: #0f9d8a;
+    --teal-ink: #0b7d6e;
+    --rose: #d8386b;
+    --rose-ink: #b8214f;
+    --rose-soft: #fde6ee;
+    --ochre: #e3931b;
+    --ochre-ink: #a96200;
+    --ochre-soft: #fdf0d8;
+  }
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .appbar,
+  .toolbar,
+  .statusbar,
+  .divider,
+  #pane-editor,
+  .pane-header,
+  .imgpanel,
+  .modal-back {
+    display: none !important;
+  }
+  html,
+  body {
+    height: auto;
+    background: #fff;
+  }
+  .app {
+    display: block;
+    height: auto;
+    max-width: none;
+    padding: 0;
+  }
+  .editor-area {
+    display: block;
+  }
+  #pane-preview,
+  #pane-preview.is-hidden {
+    display: block !important;
+    border: none;
+    box-shadow: none;
+    border-radius: 0;
+  }
+  .preview-scroll {
+    overflow: visible;
+    padding: 0;
+  }
+  .preview-scroll pre {
+    overflow: visible;
+    white-space: pre-wrap;
+  }
+  .preview-scroll img.is-selected {
+    outline: none;
+  }
+}

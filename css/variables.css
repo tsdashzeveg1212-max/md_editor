@@ -1,0 +1,113 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+[hidden] {
+  display: none !important;
+}
+
+:root {
+  color-scheme: light;
+  --bg: #f1f5f9; /* Ерөнхий дэвсгэр */
+  --editor-bg: #f8fafc; /* Бичих цонхны зөөлөн саарал дэвсгэр */
+  --surface: #ffffff; /* Харах цонх болон самбарын цэвэр цагаан дэвсгэр */
+  --surface2: #f1f5f9;
+  --border: #e2e8f0;
+  --border2: #cbd5e1;
+
+  --ink: #0f172a;
+  --ink2: #475569;
+  --ink3: #94a3b8;
+
+  --primary: #2563eb;
+  --primary-hover: #1d4ed8;
+  --primary-soft: #eff6ff;
+  --hover-bg: #e2e8f0;
+
+  --blue: #2563eb;
+  --blue-ink: #1d4ed8;
+  --blue-soft: #eff6ff;
+  --violet: #7c3aed;
+  --violet-ink: #6d28d9;
+  --teal: #0d9488;
+  --teal-ink: #0f766e;
+  --rose: #e11d48;
+  --rose-ink: #be123c;
+  --rose-soft: #fff1f2;
+  --ochre: #d97706;
+  --ochre-ink: #b45309;
+  --ochre-soft: #fffbeb;
+
+  --font-ui:
+    "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", "Fira Code", monospace;
+  --font-serif:
+    "Manrope", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --radius: 10px;
+  --radius-sm: 6px;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #090d16;
+  --editor-bg: #0f172a;
+  --surface: #131c31;
+  --surface2: #1e293b;
+  --border: #1e293b;
+  --border2: #334155;
+
+  --ink: #f8fafc;
+  --ink2: #94a3b8;
+  --ink3: #64748b;
+
+  --primary: #3b82f6;
+  --primary-hover: #60a5fa;
+  --primary-soft: rgba(59, 130, 246, 0.15);
+  --hover-bg: #1e293b;
+
+  --blue: #60a5fa;
+  --blue-ink: #93c5fd;
+  --blue-soft: #1e293b;
+  --violet: #a78bfa;
+  --violet-ink: #c4b5fd;
+  --teal: #2dd4bf;
+  --teal-ink: #5eead4;
+  --rose: #fb7185;
+  --rose-ink: #fda4af;
+  --rose-soft: rgba(244, 63, 94, 0.15);
+  --ochre: #fbbf24;
+  --ochre-ink: #fcd34d;
+  --ochre-soft: rgba(245, 158, 11, 0.15);
+}
+
+html,
+body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--border2);
+  border-radius: 99px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--ink3);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
