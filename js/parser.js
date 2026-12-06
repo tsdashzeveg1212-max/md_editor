@@ -30,11 +30,96 @@ function renderMath(html) {
     });
 }
 
+function findMarkdownH1s(text) {
+  const headings = [];
+  let offset = 0;
+  let fence = null;
+  for (const rawLine of text.split("\n")) {
+    const line = rawLine.replace(/\r$/, "");
+    const fenceMatch = line.match(/^\s*(`{3,}|~{3,})/);
+    if (fenceMatch) {
+      const marker = fenceMatch[1];
+      if (!fence) {
+        fence = { character: marker[0], length: marker.length };
+      } else if (
+        marker[0] === fence.character &&
+        marker.length >= fence.length
+      ) {
+        fence = null;
+      }
+    } else if (!fence) {
+      const heading = line.match(/^[ \t]{0,3}#[ \t]+.+/);
+      if (heading) headings.push({ index: offset, length: heading[0].length });
+    }
+    offset += rawLine.length + 1;
+  }
+  return headings;
+}
+
+function attachProblemMetadata(text) {
+  const markerPattern = /^[ \t]*<!--\s*problem-meta:([^\s]+)\s*-->[ \t]*$/gim;
+  const markers = [...text.matchAll(markerPattern)];
+  if (!markers.length) return text;
+
+  const entries = markers.map((marker) => {
+    try {
+      return JSON.parse(decodeURIComponent(marker[1]));
+    } catch (error) {
+      console.error("Бодлогын metadata уншиж чадсангүй:", error);
+      return null;
+    }
+  });
+  let cleanText = text;
+  markers.forEach((marker, index) => {
+    if (entries[index]) {
+      cleanText = cleanText.replace(marker[0], "");
+    }
+  });
+
+  const headings = findMarkdownH1s(cleanText);
+  const additions = [];
+  entries.forEach((entry, index) => {
+    if (!entry) return;
+    const heading = headings[index];
+    if (!heading) return;
+    const details = [];
+    const timeLimit = String(entry.timeLimit || "")
+      .replace(/\s+/g, " ")
+      .trim();
+    const memoryLimit = String(entry.memoryLimit || "")
+      .replace(/\s+/g, " ")
+      .trim();
+    if (timeLimit) details.push(`**Хугацаа:** ${timeLimit}`);
+    if (memoryLimit) details.push(`**Санах ой:** ${memoryLimit}`);
+    if (details.length) {
+      additions.push({
+        index: heading.index + heading.length,
+        text: `\n\n> ${details.join(" · ")}`,
+      });
+    }
+  });
+
+  additions
+    .sort((a, b) => b.index - a.index)
+    .forEach((addition) => {
+      cleanText =
+        cleanText.slice(0, addition.index) +
+        addition.text +
+        cleanText.slice(addition.index);
+    });
+  return cleanText;
+}
+
 const COLS_RE =
   /^[ \t]*<!--\s*cols\s*-->[ \t]*$([\s\S]*?)^[ \t]*<!--\s*\/cols\s*-->[ \t]*$/gim;
 const COL_SPLIT = /^[ \t]*<!--\s*col\s*-->[ \t]*$/gim;
 
 function parseMd(text) {
+  text = attachProblemMetadata(text);
+  text = text.replace(
+    /^[ \t]*<!--\s*pagebreak\s*-->[ \t]*$/gim,
+    '<div class="page-break" aria-hidden="true"></div>',
+  );
   let out = "",
     last = 0,
     m;

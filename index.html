@@ -153,6 +153,13 @@
           <button id="foot-btn" onclick="insFooter()" title="Footer">
             <i class="ti ti-layout-bottombar"></i>
           </button>
+          <button
+            id="prob-btn"
+            onclick="openProblemsModal()"
+            title="Олимпиадын бодлогуудыг олон хуудсаар бэлтгэх"
+          >
+            <i class="ti ti-file-stack"></i> Бодлого
+          </button>
         </div>
         <div class="spacer"></div>
         <div class="viewseg" role="group" aria-label="Гүйлгэлт">
@@ -347,6 +354,68 @@
       </div>
     </div>
 
+    <div class="modal-back" id="prob-modal" hidden>
+      <div
+        class="modal prob-modal-box"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="prob-modal-title"
+      >
+        <div class="prob-modal-head">
+          <div>
+            <h2 id="prob-modal-title">
+              <i class="ti ti-file-stack"></i> Олимпиадын бодлого бэлтгэх
+            </h2>
+            <p class="prob-modal-sub">
+              Нэг Word эсвэл Markdown файл сонгоно. Файлын H1 бүрийг тусдаа
+              бодлого болгон таньж, хугацаа ба санах ойг гарчгийн доор байрлуулна.
+              H1 байхгүй бол бодлогын өөрийн хуудсан дээр # нэмэхэд metadata
+              тухайн гарчигт холбогдоно. Шинэ хуудас эхлүүлэхдээ хүссэн мөрөндөө
+              <code>&lt;!-- pagebreak --&gt;</code> гэж өөрөө бичнэ.
+            </p>
+          </div>
+          <button
+            type="button"
+            class="ip-x"
+            onclick="closeProblemsModal()"
+            title="Хаах"
+          >
+            <i class="ti ti-x"></i>
+          </button>
+        </div>
+        <div class="prob-file-import">
+          <label class="ph-btn">
+            <i class="ti ti-file-import"></i> Нэг MD / DOCX файл сонгох
+            <input
+              id="prob-file-input"
+              type="file"
+              accept=".md,.markdown,.txt,.docx"
+              onchange="onProblemsFileSelected(event)"
+            />
+          </label>
+          <span class="prob-source-badge" id="prob-file-name">Файл сонгоогүй</span>
+        </div>
+        <div class="prob-list" id="prob-list"></div>
+        <div class="prob-modal-foot">
+          <button type="button" class="mbtn" onclick="addProblemCard()">
+            <i class="ti ti-plus"></i><span>Бодлого нэмэх</span>
+          </button>
+          <div class="prob-foot-right">
+            <button type="button" class="mbtn" onclick="closeProblemsModal()">
+              Цуцлах
+            </button>
+            <button
+              type="button"
+              class="mbtn mbtn-main"
+              onclick="applyProblemsToEditor()"
+            >
+              <i class="ti ti-check"></i><span>Хуудсууд үүсгэх</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Нарийвчилсан JS модулиуд -->
     <script src="js/config.js"></script>
     <script src="js/parser.js"></script>
@@ -355,5 +424,6 @@
     <script src="js/pdf-export.js"></script>
     <script src="js/editor-ui.js"></script>
     <script src="js/main.js"></script>
+    <script src="js/problems-builder.js"></script>
   </body>
 </html>

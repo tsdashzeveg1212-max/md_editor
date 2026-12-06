@@ -7,6 +7,12 @@
   background: var(--surface);
 }
 
+.preview-scroll .page-break {
+  height: 0;
+  margin: 20px 0;
+  border-top: 1px dashed var(--border2);
+}
+
 /* Баримтын текстийг хэт сунгахгүй, уншихад эвтэйхэн өргөнд барина */
 .preview-scroll > * {
   max-width: 860px;

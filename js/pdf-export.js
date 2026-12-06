@@ -149,8 +149,10 @@ const printCSS = `
   .hljs-meta, .hljs-meta .hljs-keyword { color: #be123c; }
   .hljs-comment, .hljs-doctag { color: #94a3b8; font-style: italic; }
   table.page-wrap { width: 100%; border: none; margin: 0; page-break-inside: auto; font-family: inherit; font-size: inherit; }
+  table.page-wrap.page-start { break-before: page; page-break-before: always; }
   table.page-wrap > thead > tr > td, table.page-wrap > tbody > tr > td, table.page-wrap > tfoot > tr > td { padding: 0; border: none; background: none; }
   .pg-space { height: 18mm; }
+  .page-break { height: 0; break-before: page; page-break-before: always; }
   .page-head { display: flex; justify-content: space-between; gap: 12px; font-size: 9pt; color: #475569; padding-bottom: 6px; margin-bottom: 16px; border-bottom: 1px solid #cbd5e1; }
   .page-head b { color: #2563eb; font-weight: 700; }
 `;
@@ -194,14 +196,23 @@ function savePDF() {
       " text-align: right; padding-right: 18mm; } }"
     : "@page { margin: 0; }";
 
-  const bodyHTML =
-    '<table class="page-wrap"><thead><tr><td><div class="pg-space"></div>' +
-    head +
-    '</td></tr></thead><tfoot><tr><td><div class="pg-space" style="height:' +
-    (foot ? "4mm" : "18mm") +
-    '"></div></td></tr></tfoot><tbody><tr><td>' +
-    clone.innerHTML +
-    "</td></tr></tbody></table>";
+  const sections = clone.innerHTML.split(
+    /<div class="page-break"[^>]*><\/div>/g,
+  );
+  const bodyHTML = sections
+    .map(
+      (section, index) =>
+        '<table class="page-wrap' +
+        (index ? " page-start" : "") +
+        '"><thead><tr><td><div class="pg-space"></div>' +
+        head +
+        '</td></tr></thead><tfoot><tr><td><div class="pg-space" style="height:' +
+        (foot ? "4mm" : "18mm") +
+        '"></div></td></tr></tfoot><tbody><tr><td>' +
+        section +
+        "</td></tr></tbody></table>",
+    )
+    .join("");
 
   const doc = win.document;
   doc.open();

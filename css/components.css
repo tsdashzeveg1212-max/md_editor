@@ -274,6 +274,141 @@
   outline: none;
 }
 
+.prob-modal-box {
+  display: flex;
+  flex-direction: column;
+  width: min(900px, 100%);
+  max-height: min(90vh, 900px);
+  padding: 18px;
+  border-top-color: var(--blue);
+}
+.prob-modal-head,
+.prob-modal-foot,
+.prob-foot-right {
+  display: flex;
+  align-items: center;
+}
+.prob-modal-head {
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+.prob-modal-head h2 {
+  margin: 0 0 5px;
+}
+.prob-modal-head h2 i {
+  color: var(--blue);
+}
+.prob-modal-sub {
+  margin: 0;
+  color: var(--ink2);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.prob-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  overflow: auto;
+  padding: 14px 2px;
+}
+.prob-card {
+  padding: 13px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface2);
+}
+.prob-file-import {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0 0;
+}
+.prob-file-import .ph-btn {
+  position: relative;
+  overflow: hidden;
+}
+.prob-file-import input[type="file"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.prob-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.prob-card-top {
+  margin-bottom: 10px;
+  color: var(--blue-ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+.prob-grid-3 {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.prob-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  margin-bottom: 10px;
+  color: var(--ink2);
+  font-size: 12px;
+  font-weight: 600;
+}
+.prob-field input,
+.prob-field textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border2);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 13px var(--font-ui);
+}
+.prob-field textarea {
+  flex: initial;
+  min-height: 130px;
+  resize: vertical;
+  font-family: var(--font-mono);
+  line-height: 1.5;
+}
+.prob-field input:focus,
+.prob-field textarea:focus {
+  outline: 2px solid var(--blue);
+  outline-offset: 1px;
+}
+.prob-source-badge {
+  overflow: hidden;
+  color: var(--ink3);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.prob-modal-foot {
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+.prob-file-import {
+  align-items: flex-start;
+  flex-direction: column;
+}
+.prob-foot-right {
+  gap: 8px;
+}
+
 /* Хөтчийн Ctrl+P хэвлэх горим */
 @media print {
   :root,
@@ -343,11 +478,38 @@
     overflow: visible;
     padding: 0;
   }
+  .preview-scroll .page-break {
+    height: 0;
+    margin: 0;
+    border: 0;
+    break-before: page;
+    page-break-before: always;
+  }
   .preview-scroll pre {
     overflow: visible;
     white-space: pre-wrap;
   }
   .preview-scroll img.is-selected {
     outline: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .prob-modal-box {
+    max-height: 94vh;
+    padding: 13px;
+  }
+  .prob-grid-3 {
+    grid-template-columns: 1fr 1fr;
+  }
+  .prob-grid-3 .prob-field:first-child {
+    grid-column: 1 / -1;
+  }
+  .prob-modal-foot {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .prob-foot-right {
+    justify-content: flex-end;
   }
 }

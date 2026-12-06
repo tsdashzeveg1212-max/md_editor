@@ -1,0 +1,354 @@
+let problemDrafts = [];
+
+function problemEscapeHTML(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function createProblemDraft(index) {
+  return {
+    id: `${Date.now()}-${index}-${Math.random().toString(36).slice(2)}`,
+    title: "",
+    timeLimit: "",
+    memoryLimit: "",
+    content: "",
+    sourceLabel: "Гараар бичих",
+  };
+}
+
+function openProblemsModal() {
+  if (!problemDrafts.length) problemDrafts.push(createProblemDraft(0));
+  renderProblemCards();
+  document.getElementById("prob-modal").hidden = false;
+}
+
+function closeProblemsModal() {
+  syncProblemDraftsFromDOM();
+  document.getElementById("prob-modal").hidden = true;
+}
+
+function updateProblemDraft(index, field, value) {
+  const draft = problemDrafts[index];
+  if (!draft) return;
+  draft[field] = value;
+}
+
+function syncProblemDraftsFromDOM() {
+  document.querySelectorAll("#prob-list .prob-card").forEach((card, index) => {
+    const draft = problemDrafts[index];
+    if (!draft) return;
+    draft.title = card.querySelector(".p-title").value;
+    draft.timeLimit = card.querySelector(".p-time").value;
+    draft.memoryLimit = card.querySelector(".p-memory").value;
+    draft.content = card.querySelector(".p-content").value;
+  });
+}
+
+function addProblemCard() {
+  syncProblemDraftsFromDOM();
+  problemDrafts.push(createProblemDraft(problemDrafts.length));
+  renderProblemCards();
+  document
+    .querySelector(`#prob-card-${problemDrafts.length - 1} .p-title`)
+    ?.focus();
+}
+
+function removeProblemCard(index) {
+  syncProblemDraftsFromDOM();
+  if (problemDrafts.length <= 1) return;
+  problemDrafts.splice(index, 1);
+  renderProblemCards();
+}
+
+function findProblemHeadingIndexes(lines) {
+  const indexes = [];
+  let fence = "";
+  lines.forEach((line, index) => {
+    const fenceMatch = line.match(/^\s*(`{3,}|~{3,})/);
+    if (fenceMatch) {
+      const marker = fenceMatch[1][0];
+      fence = fence === marker ? "" : fence || marker;
+      return;
+    }
+    if (!fence && /^#[ \t]+.+/.test(line.trim())) indexes.push(index);
+  });
+  return indexes;
+}
+
+function splitProblemsFromMarkdown(markdown) {
+  const lines = String(markdown || "").replace(/\r\n?/g, "\n").split("\n");
+  const headingIndexes = findProblemHeadingIndexes(lines);
+
+  if (!headingIndexes.length) {
+    const parsed = parseProblemMarkdown(lines.join("\n"));
+    return [{
+      ...createProblemDraft(0),
+      title: parsed.heading,
+      timeLimit: parsed.timeLimit,
+      memoryLimit: parsed.memoryLimit,
+      content: parsed.content,
+    }];
+  }
+
+  return headingIndexes.map((headingIndex, index) => {
+    const sectionStart = index === 0 ? 0 : headingIndex;
+    const sectionEnd = headingIndexes[index + 1] ?? lines.length;
+    const parsed = parseProblemMarkdown(
+      lines.slice(sectionStart, sectionEnd).join("\n"),
+    );
+    return {
+      ...createProblemDraft(index),
+      title: parsed.heading,
+      timeLimit: parsed.timeLimit,
+      memoryLimit: parsed.memoryLimit,
+      content: parsed.content,
+    };
+  });
+}
+
+function problemMetadataKey(label) {
+  const normalized = label
+    .replace(/\*\*|__/g, "")
+    .replace(/^\s*(?:[-*]\s*)/, "")
+    .trim()
+    .toLowerCase();
+  if (/^(?:хугацаа(?:ны хязгаар)?|time(?: limit)?|execution time)$/.test(normalized)) {
+    return "timeLimit";
+  }
+  if (/^(?:санах ой(?:н хязгаар)?|memory(?: limit)?|memory limit)$/.test(normalized)) {
+    return "memoryLimit";
+  }
+  return "";
+}
+
+function parseProblemMarkdown(markdown) {
+  const lines = String(markdown || "").replace(/\r\n?/g, "\n").split("\n");
+  const h1Index = findProblemHeadingIndexes(lines)[0] ?? -1;
+  const heading =
+    h1Index >= 0 ? lines[h1Index].trim().replace(/^#[ \t]+/, "").trim() : "";
+  const metadata = { timeLimit: "", memoryLimit: "" };
+  const body = [];
+
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index];
+    if (index === h1Index) continue;
+    const normalized = line
+      .trim()
+      .replace(/^>\s?/, "")
+      .replace(/\*\*|__/g, "");
+
+    if (/^\|.*\|$/.test(normalized)) {
+      const tableLines = [];
+      while (index < lines.length && /^\s*\|.*\|\s*$/.test(lines[index])) {
+        tableLines.push(lines[index++]);
+      }
+      index--;
+
+      const rows = tableLines.map((tableLine) =>
+        tableLine
+          .trim()
+          .replace(/^\|/, "")
+          .replace(/\|$/, "")
+          .split("|")
+          .map((cell) => cell.trim()),
+      );
+      let consumed = false;
+      const separatorIndex = rows.findIndex((row) =>
+        row.every((cell) => /^:?-{3,}:?$/.test(cell)),
+      );
+      if (separatorIndex > 0 && rows[separatorIndex + 1]) {
+        const headers = rows[separatorIndex - 1];
+        const values = rows[separatorIndex + 1];
+        headers.forEach((header, cellIndex) => {
+          const key = problemMetadataKey(header);
+          if (
+            key &&
+            values[cellIndex] &&
+            !problemMetadataKey(values[cellIndex])
+          ) {
+            metadata[key] = values[cellIndex];
+            consumed = true;
+          }
+        });
+        if (consumed) {
+          body.push(...tableLines.slice(0, separatorIndex - 1));
+          body.push(...tableLines.slice(separatorIndex + 2));
+        }
+      }
+
+      if (!consumed) {
+        const recognizedRows = new Set();
+        for (const tableLine of tableLines) {
+          const cells = tableLine
+            .trim()
+            .replace(/^\|/, "")
+            .replace(/\|$/, "")
+            .split("|")
+            .map((cell) => cell.trim());
+          let rowRecognized = false;
+          cells.forEach((cell, cellIndex) => {
+            const colon = cell.match(/^(.+?)\s*[:：]\s*(.+)$/);
+            const key = problemMetadataKey(colon ? colon[1] : cell);
+            if (!key) return;
+            const value = colon ? colon[2].trim() : (cells[cellIndex + 1] || "").trim();
+            if (value && !problemMetadataKey(value)) {
+              metadata[key] = value;
+              rowRecognized = true;
+            }
+          });
+          if (rowRecognized) recognizedRows.add(tableLine);
+        }
+        if (recognizedRows.size) {
+          body.push(
+            ...tableLines.filter((tableLine) => {
+              if (recognizedRows.has(tableLine)) return false;
+              const cells = tableLine
+                .trim()
+                .replace(/^\|/, "")
+                .replace(/\|$/, "")
+                .split("|")
+                .map((cell) => cell.trim());
+              return !cells.every((cell) => /^:?-{3,}:?$/.test(cell));
+            }),
+          );
+        } else {
+          body.push(...tableLines);
+        }
+      }
+      continue;
+    }
+
+    const segments = normalized.split(/\s*[·;]\s*/);
+    const remainder = [];
+    let recognized = false;
+    for (const segment of segments) {
+      const match = segment.match(/^(.+?)\s*[:：]\s*(.+)$/);
+      const key = match ? problemMetadataKey(match[1]) : "";
+      if (key) {
+        metadata[key] = match[2].trim();
+        recognized = true;
+      } else {
+        remainder.push(segment);
+      }
+    }
+    if (remainder.some((segment) => segment.trim())) {
+      body.push(...(recognized ? remainder : [line]));
+    }
+  }
+
+  return {
+    heading,
+    timeLimit: metadata.timeLimit,
+    memoryLimit: metadata.memoryLimit,
+    content: body.join("\n").replace(/\n{3,}/g, "\n\n").trim(),
+  };
+}
+
+async function onProblemsFileSelected(event) {
+  const file = event.target.files?.[0];
+  event.target.value = "";
+  if (!file) return;
+
+  try {
+    const markdown =
+      typeof isDocxFile === "function" && isDocxFile(file)
+        ? await docxToMarkdown(file)
+        : await file.text();
+    problemDrafts = splitProblemsFromMarkdown(markdown);
+    document.getElementById("prob-file-name").textContent =
+      `Файл: ${file.name} · ${problemDrafts.length} бодлого`;
+    renderProblemCards();
+  } catch (error) {
+    console.error("Бодлогын файл уншихад алдаа гарлаа:", error);
+    alert("Файл уншихад алдаа гарлаа: " + (error?.message || error));
+  }
+}
+
+function renderProblemCards() {
+  const list = document.getElementById("prob-list");
+  list.replaceChildren();
+
+  problemDrafts.forEach((draft, index) => {
+    const card = document.createElement("section");
+    card.className = "prob-card";
+    card.id = `prob-card-${index}`;
+    card.innerHTML = `
+      <div class="prob-card-top">
+        <span>Хуудас ${index + 1} · Бодлого ${index + 1}</span>
+        ${
+          problemDrafts.length > 1
+            ? `<button type="button" class="ph-btn ph-btn-close" onclick="removeProblemCard(${index})" title="Бодлого устгах"><i class="ti ti-trash"></i></button>`
+            : ""
+        }
+      </div>
+      <div class="prob-grid-3">
+        <label class="prob-field">Гарчиг (H1)
+          <input class="p-title" value="${problemEscapeHTML(draft.title)}" oninput="updateProblemDraft(${index}, 'title', this.value)" placeholder="Файлын # гарчиг автоматаар танигдана">
+        </label>
+        <label class="prob-field">Хугацаа
+          <input class="p-time" value="${problemEscapeHTML(draft.timeLimit)}" oninput="updateProblemDraft(${index}, 'timeLimit', this.value)" placeholder="Жишээ: 1 сек">
+        </label>
+        <label class="prob-field">Санах ой
+          <input class="p-memory" value="${problemEscapeHTML(draft.memoryLimit)}" oninput="updateProblemDraft(${index}, 'memoryLimit', this.value)" placeholder="Жишээ: 256 МБ">
+        </label>
+      </div>
+      <label class="prob-field">Агуулга (Markdown)
+        <textarea class="p-content" oninput="updateProblemDraft(${index}, 'content', this.value)" placeholder="# Гарчиг&#10;Бодлогын өгүүлбэр...">${problemEscapeHTML(draft.content)}</textarea>
+        <span class="prob-source-badge">H1 байхгүй бол дараа нь засварлах цонхонд # нэмэхэд мэдээлэл гарчгийн доор харагдана.</span>
+      </label>
+    `;
+    list.appendChild(card);
+  });
+}
+
+function buildSingleProblemMarkdown(draft, index) {
+  const parsed = parseProblemMarkdown(draft.content);
+  const title = (draft.title || "").trim() || parsed.heading;
+  const timeLimit = (draft.timeLimit || parsed.timeLimit || "").trim();
+  const memoryLimit = (draft.memoryLimit || parsed.memoryLimit || "").trim();
+  const metadata = encodeURIComponent(
+    JSON.stringify({ timeLimit, memoryLimit }),
+  );
+
+  return [
+    `<!-- problem-meta:${metadata} -->`,
+    title ? `# ${title}` : "",
+    parsed.content,
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+}
+
+function applyProblemsToEditor() {
+  syncProblemDraftsFromDOM();
+  if (!problemDrafts.length) return;
+
+  const missingHeadingIndex = problemDrafts.findIndex((draft) => {
+    const parsed = parseProblemMarkdown(draft.content);
+    return !parsed.heading && !draft.title.trim();
+  });
+
+  const pageSections = problemDrafts.map(buildSingleProblemMarkdown);
+  const combined = pageSections.join("\n\n") + "\n";
+  const editor = document.getElementById("md-input");
+  const header = editor.value.match(HEAD_RE)?.[0].trim() || "";
+  const footer = editor.value.match(FOOT_RE)?.[0].trim() || "";
+  const metadata = [header, footer].filter(Boolean).join("\n");
+
+  if (typeof closeImgPanel === "function") closeImgPanel();
+  if (typeof setDocOpen === "function") setDocOpen(true);
+  editor.value = (metadata ? `${metadata}\n\n` : "") + combined;
+  if (typeof render === "function") render();
+  if (typeof setDirty === "function") setDirty(true);
+  closeProblemsModal();
+  editor.focus();
+  if (missingHeadingIndex !== -1) {
+    alert(
+      `Бодлого ${missingHeadingIndex + 1}-д # H1 гарчиг одоогоор алга байна. Засварлах цонхонд гарчиг болох мөрийн урд # нэмэхэд тухайн бодлогын хугацаа, санах ой гарчгийн доор автоматаар гарна.`,
+    );
+  }
+}
