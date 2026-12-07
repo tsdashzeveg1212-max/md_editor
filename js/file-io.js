@@ -355,6 +355,7 @@ function loadText(name, text, handle) {
   setFileName(name);
   closeImgPanel();
   input.value = stashImages(text);
+  resetEditorHistory();
   render();
   setDirty(false);
   input.scrollTop = 0;
@@ -417,11 +418,12 @@ function setDocOpen(v) {
   docOpen = v;
   document
     .querySelectorAll(
-      '.toolbar .tgroup button, .ph-actions button:not([onclick="openFile()"])',
+      ".toolbar .tgroup button, .ph-actions button, .file-menu [data-requires-doc]",
     )
     .forEach((b) => {
       b.disabled = !v;
     });
+  updateHistoryButtons();
 }
 
 async function closeDoc() {

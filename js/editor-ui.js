@@ -45,7 +45,17 @@ function applySplit() {
 }
 
 function setLayout(mode) {
+  if (editorArea.classList.contains("floating") && mode !== "float") {
+    [paneEditor, panePreview].forEach((pane) => {
+      pane.style.left = "";
+      pane.style.top = "";
+      pane.style.width = "";
+      pane.style.height = "";
+      pane.style.zIndex = "";
+    });
+  }
   layout = mode;
+  editorArea.classList.toggle("floating", mode === "float");
   paneEditor.classList.toggle("is-hidden", mode === "view");
   panePreview.classList.toggle("is-hidden", mode === "edit");
   document
@@ -54,6 +64,9 @@ function setLayout(mode) {
   document
     .getElementById("seg-split")
     .classList.toggle("active", mode === "split");
+  document
+    .getElementById("seg-float")
+    .classList.toggle("active", mode === "float");
   document
     .getElementById("seg-view")
     .classList.toggle("active", mode === "view");

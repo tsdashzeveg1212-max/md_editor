@@ -59,6 +59,81 @@
   gap: 10px;
 }
 
+.file-menu {
+  position: relative;
+  z-index: 20;
+}
+.file-menu > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 11px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink2);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.file-menu > summary::-webkit-details-marker {
+  display: none;
+}
+.file-menu > summary:hover,
+.file-menu[open] > summary {
+  background: var(--hover-bg);
+  color: var(--ink);
+}
+.file-menu-list {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  display: none;
+  min-width: 238px;
+  padding: 5px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
+}
+.file-menu[open] .file-menu-list {
+  display: grid;
+  gap: 2px;
+}
+.file-menu-list button {
+  display: grid;
+  grid-template-columns: 18px 1fr auto;
+  align-items: center;
+  gap: 9px;
+  min-height: 34px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--ink);
+  font: 500 13px var(--font-ui);
+  text-align: left;
+  cursor: pointer;
+}
+.file-menu-list button:hover:not(:disabled) {
+  background: var(--hover-bg);
+}
+.file-menu-list button i {
+  color: var(--ink2);
+  font-size: 16px;
+}
+.file-menu-list button kbd {
+  color: var(--ink3);
+  font: 11px var(--font-ui);
+}
+.file-menu-separator {
+  height: 1px;
+  margin: 3px 4px;
+  background: var(--border);
+}
+
 .filechip {
   display: inline-flex;
   align-items: center;
@@ -110,8 +185,8 @@
 .toolbar {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 7px 14px;
+  gap: 4px;
+  padding: 5px 10px;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
   flex-wrap: wrap;
@@ -121,9 +196,9 @@
 .tgroup {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  padding-right: 8px;
-  margin-right: 2px;
+  gap: 1px;
+  padding-right: 5px;
+  margin-right: 1px;
   border-right: 1px solid var(--border);
 }
 .tgroup:last-of-type {
@@ -134,9 +209,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 30px;
-  height: 30px;
-  padding: 0 8px;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
   border: none;
   border-radius: 6px;
   background: transparent;
@@ -162,6 +237,29 @@
 
 .toolbar .spacer {
   flex: 1;
+  min-width: 8px;
+}
+
+.scroll-top-btn {
+  position: fixed;
+  right: 20px;
+  bottom: 46px;
+  z-index: 15;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--border2);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--primary);
+  font-size: 19px;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.16);
+  cursor: pointer;
+}
+.scroll-top-btn:hover {
+  background: var(--primary-soft);
+  border-color: var(--primary);
 }
 
 .viewseg {
@@ -250,6 +348,47 @@
 .divider.is-hidden {
   display: none;
 }
+
+.editor-area.floating {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  isolation: isolate;
+}
+.editor-area.floating .pane {
+  position: absolute;
+  flex: none;
+  width: 58%;
+  height: 88%;
+  min-width: 280px;
+  min-height: 200px;
+  max-width: calc(100% - 12px);
+  max-height: calc(100% - 12px);
+  overflow: hidden;
+  resize: both;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+}
+.editor-area.floating #pane-editor {
+  top: 3%;
+  left: 1%;
+  z-index: 2;
+}
+.editor-area.floating #pane-preview {
+  top: 8%;
+  left: 40%;
+  z-index: 1;
+}
+.editor-area.floating .pane-header {
+  cursor: move;
+  user-select: none;
+  touch-action: none;
+}
+.editor-area.floating .pane-header button {
+  cursor: pointer;
+}
+
 body.resizing {
   cursor: col-resize;
   user-select: none;
@@ -397,6 +536,10 @@ textarea {
   }
   .divider {
     display: none;
+  }
+  .scroll-top-btn {
+    right: 12px;
+    bottom: 40px;
   }
   #pane-editor {
     flex: 1 1 auto !important;

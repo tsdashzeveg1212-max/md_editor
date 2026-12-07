@@ -122,9 +122,10 @@ const printCSS = `
   ul, ol { margin: 0 0 11px; padding-left: 22px; }
   li { margin: 4px 0; }
   code { font-family: 'JetBrains Mono', monospace; font-size: 10pt; background: #f8fafc; border: 1px solid #e2e8f0; color: #be123c; padding: 1px 5px; border-radius: 4px; }
-  pre { display: block; width: 100%; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px 14px; overflow-x: auto; margin: 0 0 12px; line-height: 1.45; page-break-inside: avoid; }
-  pre code { display: block; background: none; border: none; color: #0f172a; padding: 0; font-size: 10pt; }
-  table { border-collapse: collapse; width: 100%; margin: 0 0 14px; font-size: 10.5pt; border: 1px solid #cbd5e1; page-break-inside: avoid; }
+  pre { display: block; width: 100%; max-width: 100%; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px 14px; overflow: visible; overflow-wrap: anywhere; white-space: pre-wrap; margin: 0 0 12px; line-height: 1.45; page-break-inside: auto; break-inside: auto; }
+  pre code { display: block; background: none; border: none; color: #0f172a; padding: 0; font-size: 10pt; white-space: inherit; overflow-wrap: anywhere; }
+  table { border-collapse: collapse; width: 100%; margin: 0 0 14px; font-size: 10.5pt; border: 1px solid #cbd5e1; page-break-inside: auto; break-inside: auto; }
+  tr { page-break-inside: avoid; break-inside: avoid; }
   th, td { padding: 7px 11px; border: 1px solid #cbd5e1; }
   th { background: #f1f5f9; color: #0f172a; font-weight: 700; }
   tr:nth-child(even) td { background: #f8fafc; }
@@ -139,7 +140,8 @@ const printCSS = `
   img.img-right  { float: right; margin: 4px 0 8px 16px; }
   img.img-center { margin-left: auto; margin-right: auto; }
   .katex-display { overflow-x: auto; margin: 10px 0; }
-  .md-cols { display: grid; gap: 18px; align-items: start; margin: 0 0 4px; page-break-inside: avoid; }
+  .md-cols { display: block; margin: 0 0 4px; page-break-inside: auto; break-inside: auto; }
+  .md-col { display: block; page-break-inside: auto; break-inside: auto; }
   .md-col > :first-child { margin-top: 0; }
   .hljs-keyword, .hljs-selector-tag { color: #6d28d9; font-weight: 600; }
   .hljs-type, .hljs-built_in, .hljs-title.class_ { color: #0f766e; }
@@ -148,9 +150,10 @@ const printCSS = `
   .hljs-number, .hljs-literal { color: #be123c; }
   .hljs-meta, .hljs-meta .hljs-keyword { color: #be123c; }
   .hljs-comment, .hljs-doctag { color: #94a3b8; font-style: italic; }
-  table.page-wrap { width: 100%; border: none; margin: 0; page-break-inside: auto; font-family: inherit; font-size: inherit; }
+  table.page-wrap { width: 100%; border: none; margin: 0; page-break-inside: auto; break-inside: auto; font-family: inherit; font-size: inherit; }
   table.page-wrap.page-start { break-before: page; page-break-before: always; }
-  table.page-wrap > thead > tr > td, table.page-wrap > tbody > tr > td, table.page-wrap > tfoot > tr > td { padding: 0; border: none; background: none; }
+  table.page-wrap > thead > tr > td, table.page-wrap > tbody > tr > td, table.page-wrap > tfoot > tr > td { padding: 0; border: none; background: none; page-break-inside: auto; break-inside: auto; }
+  table.page-wrap > tbody > tr { page-break-inside: auto; break-inside: auto; }
   .pg-space { height: 18mm; }
   .page-break { height: 0; break-before: page; page-break-before: always; }
   .page-head { display: flex; justify-content: space-between; gap: 12px; font-size: 9pt; color: #475569; padding-bottom: 6px; margin-bottom: 16px; border-bottom: 1px solid #cbd5e1; }

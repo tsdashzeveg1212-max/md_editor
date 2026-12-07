@@ -61,53 +61,99 @@ function attachProblemMetadata(text) {
   const markers = [...text.matchAll(markerPattern)];
   if (!markers.length) return text;
 
-  const entries = markers.map((marker) => {
+  const headings = findMarkdownH1s(text);
+  const edits = [];
+  markers.forEach((marker, index) => {
     try {
-      return JSON.parse(decodeURIComponent(marker[1]));
+      const entry = JSON.parse(decodeURIComponent(marker[1]));
+      const markerEnd = marker.index + marker[0].length;
+      const nextMarkerIndex = markers[index + 1]?.index ?? text.length;
+      const heading = headings.find(
+        (candidate) =>
+          candidate.index >= markerEnd && candidate.index < nextMarkerIndex,
+      );
+      if (heading) {
+        const details = [];
+        const timeLimit = String(entry.timeLimit || "")
+          .replace(/\s+/g, " ")
+          .trim();
+        const memoryLimit = String(entry.memoryLimit || "")
+          .replace(/\s+/g, " ")
+          .trim();
+        if (timeLimit) details.push(`**Хугацаа:** ${timeLimit}`);
+        if (memoryLimit) details.push(`**Санах ой:** ${memoryLimit}`);
+        if (details.length) {
+          const insertionIndex = heading.index + heading.length;
+          edits.push({
+            start: insertionIndex,
+            end: insertionIndex,
+            text: `\n\n> ${details.join(" · ")}`,
+          });
+        }
+      }
+      edits.push({
+        start: marker.index,
+        end: marker.index + marker[0].length,
+        text: "",
+      });
     } catch (error) {
       console.error("Бодлогын metadata уншиж чадсангүй:", error);
-      return null;
     }
   });
-  let cleanText = text;
-  markers.forEach((marker, index) => {
-    if (entries[index]) {
-      cleanText = cleanText.replace(marker[0], "");
-    }
-  });
-
-  const headings = findMarkdownH1s(cleanText);
-  const additions = [];
-  entries.forEach((entry, index) => {
-    if (!entry) return;
-    const heading = headings[index];
-    if (!heading) return;
-    const details = [];
-    const timeLimit = String(entry.timeLimit || "")
-      .replace(/\s+/g, " ")
-      .trim();
-    const memoryLimit = String(entry.memoryLimit || "")
-      .replace(/\s+/g, " ")
-      .trim();
-    if (timeLimit) details.push(`**Хугацаа:** ${timeLimit}`);
-    if (memoryLimit) details.push(`**Санах ой:** ${memoryLimit}`);
-    if (details.length) {
-      additions.push({
-        index: heading.index + heading.length,
-        text: `\n\n> ${details.join(" · ")}`,
-      });
-    }
-  });
-
-  additions
-    .sort((a, b) => b.index - a.index)
-    .forEach((addition) => {
-      cleanText =
-        cleanText.slice(0, addition.index) +
-        addition.text +
-        cleanText.slice(addition.index);
+  edits
+    .sort((a, b) => b.start - a.start)
+    .forEach((edit) => {
+      text = text.slice(0, edit.start) + edit.text + text.slice(edit.end);
     });
-  return cleanText;
+  return text;
+}
+
+// "Хугацаа: ..", "Санах ой: .." мөрийг хаана бичсэнээс үл хамааран # гарчгийн доор харуулна
+const LIMIT_PART =
+  /^(хугацаа(?:ны хязгаар(?:лалт)?)?|time(?: limit)?|санах ой(?:н хязгаар(?:лалт)?)?|memory(?: limit)?)\s*[:：]\s*(.+)$/i;
+
+function placeLimitsUnderHeadings(text) {
+  const starts = findMarkdownH1s(text).map((h) => h.index);
+  if (!starts.length) return text;
+  // Эхний гарчгийн өмнөх хэсэг эхний бодлогод хамаарна
+  const ends = [...starts.slice(1), text.length];
+
+  return ends
+    .map((end, i) => {
+      const found = {};
+      let fence = "";
+      const lines = text
+        .slice(i ? starts[i] : 0, end)
+        .split("\n")
+        .filter((line) => {
+          const mark = line.match(/^\s*(`{3,}|~{3,})/)?.[1][0];
+          if (mark) fence = fence === mark ? "" : fence || mark;
+          if (fence || mark) return true;
+          const parts = line
+            .replace(/^\s*(?:>|[-*+]\s)\s*/, "")
+            .replace(/\*|__/g, "")
+            .split(/[·;]/)
+            .map((part) => part.trim().match(LIMIT_PART));
+          if (!parts.every(Boolean)) return true;
+          parts.forEach((m) => {
+            const label = /^(хугацаа|time)/i.test(m[1])
+              ? "Хугацаа"
+              : "Санах ой";
+            found[label] = m[2].trim();
+          });
+          return false;
+        });
+      const info = ["Хугацаа", "Санах ой"]
+        .filter((label) => found[label])
+        .map((label) => `**${label}:** ${found[label]}`)
+        .join(" · ");
+      if (info) {
+        const at = lines.findIndex((line) => /^ {0,3}#[ \t]+.+/.test(line));
+        lines.splice(at + 1, 0, "", `> ${info}`, "");
+      }
+      return lines.join("\n");
+    })
+    .join("");
 }
 
 const COLS_RE =
@@ -115,7 +161,7 @@ const COLS_RE =
 const COL_SPLIT = /^[ \t]*<!--\s*col\s*-->[ \t]*$/gim;
 
 function parseMd(text) {
-  text = attachProblemMetadata(text);
+  text = placeLimitsUnderHeadings(attachProblemMetadata(text));
   text = text.replace(
     /^[ \t]*<!--\s*pagebreak\s*-->[ \t]*$/gim,
     '<div class="page-break" aria-hidden="true"></div>',

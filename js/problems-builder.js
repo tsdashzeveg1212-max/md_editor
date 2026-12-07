@@ -21,6 +21,8 @@ function createProblemDraft(index) {
 }
 
 function openProblemsModal() {
+  const editor = document.getElementById("md-input");
+  problemDrafts = splitProblemsFromMarkdown(editor.value);
   if (!problemDrafts.length) problemDrafts.push(createProblemDraft(0));
   renderProblemCards();
   document.getElementById("prob-modal").hidden = false;
@@ -80,23 +82,41 @@ function findProblemHeadingIndexes(lines) {
 }
 
 function splitProblemsFromMarkdown(markdown) {
-  const lines = String(markdown || "").replace(/\r\n?/g, "\n").split("\n");
+  const source = String(markdown || "")
+    .replace(HEAD_RE, "")
+    .replace(FOOT_RE, "");
+  const lines = source.replace(/\r\n?/g, "\n").split("\n");
   const headingIndexes = findProblemHeadingIndexes(lines);
 
   if (!headingIndexes.length) {
     const parsed = parseProblemMarkdown(lines.join("\n"));
-    return [{
-      ...createProblemDraft(0),
-      title: parsed.heading,
-      timeLimit: parsed.timeLimit,
-      memoryLimit: parsed.memoryLimit,
-      content: parsed.content,
-    }];
+    return [
+      {
+        ...createProblemDraft(0),
+        title: parsed.heading,
+        timeLimit: parsed.timeLimit,
+        memoryLimit: parsed.memoryLimit,
+        content: parsed.content,
+      },
+    ];
   }
 
+  const sectionStarts = headingIndexes.map((headingIndex, index) => {
+    if (index === 0) return 0;
+    let start = headingIndex;
+    while (start > 0 && !lines[start - 1].trim()) start--;
+    if (
+      start > 0 &&
+      /^[ \t]*<!--\s*problem-meta:[^\s]+\s*-->[ \t]*$/i.test(lines[start - 1])
+    ) {
+      start--;
+    }
+    return start;
+  });
+
   return headingIndexes.map((headingIndex, index) => {
-    const sectionStart = index === 0 ? 0 : headingIndex;
-    const sectionEnd = headingIndexes[index + 1] ?? lines.length;
+    const sectionStart = sectionStarts[index];
+    const sectionEnd = sectionStarts[index + 1] ?? lines.length;
     const parsed = parseProblemMarkdown(
       lines.slice(sectionStart, sectionEnd).join("\n"),
     );
@@ -116,26 +136,56 @@ function problemMetadataKey(label) {
     .replace(/^\s*(?:[-*]\s*)/, "")
     .trim()
     .toLowerCase();
-  if (/^(?:хугацаа(?:ны хязгаар)?|time(?: limit)?|execution time)$/.test(normalized)) {
+  if (
+    /^(?:хугацаа(?:ны хязгаар)?|time(?: limit)?|execution time)$/.test(
+      normalized,
+    )
+  ) {
     return "timeLimit";
   }
-  if (/^(?:санах ой(?:н хязгаар)?|memory(?: limit)?|memory limit)$/.test(normalized)) {
+  if (
+    /^(?:санах ой(?:н хязгаар)?|memory(?: limit)?|memory limit)$/.test(
+      normalized,
+    )
+  ) {
     return "memoryLimit";
   }
   return "";
 }
 
 function parseProblemMarkdown(markdown) {
-  const lines = String(markdown || "").replace(/\r\n?/g, "\n").split("\n");
+  const lines = String(markdown || "")
+    .replace(/\r\n?/g, "\n")
+    .split("\n");
   const h1Index = findProblemHeadingIndexes(lines)[0] ?? -1;
   const heading =
-    h1Index >= 0 ? lines[h1Index].trim().replace(/^#[ \t]+/, "").trim() : "";
+    h1Index >= 0
+      ? lines[h1Index]
+          .trim()
+          .replace(/^#[ \t]+/, "")
+          .trim()
+      : "";
   const metadata = { timeLimit: "", memoryLimit: "" };
+  const metadataMarker = markdown.match(
+    /^[ \t]*<!--\s*problem-meta:([^\s]+)\s*-->[ \t]*$/im,
+  );
+  if (metadataMarker) {
+    try {
+      const saved = JSON.parse(decodeURIComponent(metadataMarker[1]));
+      metadata.timeLimit = String(saved.timeLimit || "").trim();
+      metadata.memoryLimit = String(saved.memoryLimit || "").trim();
+    } catch (error) {
+      console.error("Бодлогын metadata уншиж чадсангүй:", error);
+    }
+  }
   const body = [];
 
   for (let index = 0; index < lines.length; index++) {
     const line = lines[index];
     if (index === h1Index) continue;
+    if (/^[ \t]*<!--\s*problem-meta:[^\s]+\s*-->[ \t]*$/i.test(line)) {
+      continue;
+    }
     const normalized = line
       .trim()
       .replace(/^>\s?/, "")
@@ -194,7 +244,9 @@ function parseProblemMarkdown(markdown) {
             const colon = cell.match(/^(.+?)\s*[:：]\s*(.+)$/);
             const key = problemMetadataKey(colon ? colon[1] : cell);
             if (!key) return;
-            const value = colon ? colon[2].trim() : (cells[cellIndex + 1] || "").trim();
+            const value = colon
+              ? colon[2].trim()
+              : (cells[cellIndex + 1] || "").trim();
             if (value && !problemMetadataKey(value)) {
               metadata[key] = value;
               rowRecognized = true;
@@ -244,7 +296,10 @@ function parseProblemMarkdown(markdown) {
     heading,
     timeLimit: metadata.timeLimit,
     memoryLimit: metadata.memoryLimit,
-    content: body.join("\n").replace(/\n{3,}/g, "\n\n").trim(),
+    content: body
+      .join("\n")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim(),
   };
 }
 
@@ -342,6 +397,7 @@ function applyProblemsToEditor() {
   if (typeof closeImgPanel === "function") closeImgPanel();
   if (typeof setDocOpen === "function") setDocOpen(true);
   editor.value = (metadata ? `${metadata}\n\n` : "") + combined;
+  if (typeof recordEditorHistory === "function") recordEditorHistory();
   if (typeof render === "function") render();
   if (typeof setDirty === "function") setDirty(true);
   closeProblemsModal();

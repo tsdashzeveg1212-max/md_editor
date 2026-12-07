@@ -61,6 +61,77 @@
           </div>
         </div>
         <div class="appbar-right">
+          <details class="file-menu">
+            <summary title="Файлын үйлдлүүд">
+              <i class="ti ti-menu-2"></i><span>Файл</span>
+            </summary>
+            <div class="file-menu-list" role="menu">
+              <button
+                type="button"
+                role="menuitem"
+                onclick="
+                  this.closest('details').open = false;
+                  openFile();
+                "
+              >
+                <i class="ti ti-folder-open"></i><span>Нээх...</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                data-requires-doc
+                onclick="
+                  this.closest('details').open = false;
+                  saveFile();
+                "
+              >
+                <i class="ti ti-device-floppy"></i><span>Хадгалах</span>
+                <kbd>Ctrl+S</kbd>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                data-requires-doc
+                onclick="
+                  this.closest('details').open = false;
+                  saveFileAs();
+                "
+              >
+                <i class="ti ti-file-export"></i
+                ><span>Өөр нэрээр хадгалах...</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                data-requires-doc
+                onclick="
+                  this.closest('details').open = false;
+                  savePDF();
+                "
+              >
+                <i class="ti ti-file-type-pdf"></i><span>PDF / Хэвлэх...</span>
+              </button>
+              <div class="file-menu-separator"></div>
+              <button
+                type="button"
+                role="menuitem"
+                data-requires-doc
+                onclick="
+                  this.closest('details').open = false;
+                  closeDoc();
+                "
+              >
+                <i class="ti ti-x"></i><span>Файл хаах</span>
+              </button>
+            </div>
+          </details>
+          <input
+            type="file"
+            id="file-open-input"
+            accept=".md,.markdown,.txt,.docx"
+            onchange="loadFile(event)"
+            hidden
+          />
           <div
             class="filechip"
             id="filechip"
@@ -79,22 +150,48 @@
       </div>
 
       <div class="toolbar">
-        <div class="tgroup g-text" role="group" aria-label="Текст">
-          <button onclick="fmt('**', '**')" title="Тод"><b>Т</b></button>
-          <button onclick="fmt('_', '_')" title="Налуу"><i>Н</i></button>
+        <div class="tgroup g-history" role="group" aria-label="Үйлдэл">
           <button
-            onclick="fmt('~~', '~~')"
-            title="Дундуур зураас"
-            style="text-decoration: line-through"
+            id="undo-btn"
+            type="button"
+            onclick="undoEdit()"
+            title="Буцаах (Ctrl+Z)"
+            aria-label="Буцаах"
+            disabled
           >
-            З
+            <i class="ti ti-arrow-back-up"></i>
           </button>
           <button
-            onclick="fmt('`', '`')"
-            title="Код"
-            style="font-family: var(--font-mono)"
+            id="redo-btn"
+            type="button"
+            onclick="redoEdit()"
+            title="Дахин хийх (Ctrl+Y)"
+            aria-label="Дахин хийх"
+            disabled
           >
-            &lt;/&gt;
+            <i class="ti ti-arrow-forward-up"></i>
+          </button>
+        </div>
+        <div class="tgroup g-text" role="group" aria-label="Текст">
+          <button onclick="fmt('**', '**')" title="Тод (Bold)" aria-label="Тод">
+            <b>B</b>
+          </button>
+          <button
+            onclick="fmt('_', '_')"
+            title="Налуу (Italic)"
+            aria-label="Налуу"
+          >
+            <i>I</i>
+          </button>
+          <button
+            onclick="fmt('~~', '~~')"
+            title="Дундуур зураас (Strikethrough)"
+            aria-label="Дундуур зураас"
+          >
+            <s>S</s>
+          </button>
+          <button onclick="fmt('`', '`')" title="Код" aria-label="Код">
+            <code>&lt;/&gt;</code>
           </button>
         </div>
         <div class="tgroup g-head" role="group" aria-label="Гарчиг">
@@ -150,15 +247,22 @@
           <button id="head-btn" onclick="insHeader()" title="Header">
             <i class="ti ti-layout-navbar"></i>
           </button>
+          <button
+            onclick="insLine('<!-- pagebreak -->\n')"
+            title="Шинэ хуудас эхлүүлэх"
+          >
+            <i class="ti ti-page-break"></i>
+          </button>
           <button id="foot-btn" onclick="insFooter()" title="Footer">
             <i class="ti ti-layout-bottombar"></i>
           </button>
           <button
             id="prob-btn"
             onclick="openProblemsModal()"
-            title="Олимпиадын бодлогуудыг олон хуудсаар бэлтгэх"
+            title="Бодлогын мэдээлэл оруулах"
+            aria-label="Бодлогын мэдээлэл оруулах"
           >
-            <i class="ti ti-file-stack"></i> Бодлого
+            <i class="ti ti-file-pencil"></i>
           </button>
         </div>
         <div class="spacer"></div>
@@ -188,6 +292,13 @@
             <i class="ti ti-layout-columns"></i>
           </button>
           <button
+            id="seg-float"
+            onclick="setLayout('float')"
+            title="Цонхнуудыг чирж зөөж, хэмжээг өөрчлөх"
+          >
+            <i class="ti ti-arrows-move"></i>
+          </button>
+          <button
             id="seg-view"
             onclick="setLayout('view')"
             title="Зөвхөн харах"
@@ -204,29 +315,12 @@
               ><i class="ti ti-pencil"></i> Засварлах цонх</span
             >
             <span class="ph-actions">
-              <button class="ph-btn" onclick="openFile()" title="Файл нээх">
-                <i class="ti ti-upload"></i> Нээх
-              </button>
-              <input
-                type="file"
-                id="file-open-input"
-                accept=".md,.markdown,.txt,.docx"
-                onchange="loadFile(event)"
-                style="display: none"
-              />
-              <button
-                class="ph-btn ph-btn-main"
-                onclick="saveFile()"
-                title="Хадгалах (Ctrl+S)"
-              >
-                <i class="ti ti-download"></i> Хадгалах
-              </button>
               <button
                 class="ph-btn"
-                onclick="saveFileAs()"
-                title="Өөр нэрээр хадгалах"
+                onclick="openDetachedPane('editor')"
+                title="Засварлах цонхыг тусдаа цонхонд нээх"
               >
-                <i class="ti ti-file-plus"></i>
+                <i class="ti ti-external-link"></i>
               </button>
               <button
                 class="ph-btn ph-btn-close"
@@ -259,11 +353,11 @@
             <span class="ph-label"><i class="ti ti-eye"></i> Харах цонх</span>
             <span class="ph-actions">
               <button
-                class="ph-btn ph-btn-pdf"
-                onclick="savePDF()"
-                title="PDF хэлбэрээр хадгалах"
+                class="ph-btn"
+                onclick="openDetachedPane('preview')"
+                title="Харах цонхыг тусдаа цонхонд нээх"
               >
-                <i class="ti ti-file-type-pdf"></i> Хадгалах(PDF) / Хэвлэх
+                <i class="ti ti-external-link"></i>
               </button>
               <button
                 class="ph-btn ph-btn-close"
@@ -290,6 +384,18 @@
         </div>
       </div>
     </div>
+
+    <button
+      id="scroll-top-btn"
+      class="scroll-top-btn"
+      type="button"
+      onclick="scrollToTop()"
+      title="Дээд хэсэг рүү гүйлгэх"
+      aria-label="Дээд хэсэг рүү гүйлгэх"
+      hidden
+    >
+      <i class="ti ti-arrow-up"></i>
+    </button>
 
     <!-- Зургийн тохиргооны самбар -->
     <div class="imgpanel" id="imgpanel" hidden>
@@ -368,10 +474,10 @@
             </h2>
             <p class="prob-modal-sub">
               Нэг Word эсвэл Markdown файл сонгоно. Файлын H1 бүрийг тусдаа
-              бодлого болгон таньж, хугацаа ба санах ойг гарчгийн доор байрлуулна.
-              H1 байхгүй бол бодлогын өөрийн хуудсан дээр # нэмэхэд metadata
-              тухайн гарчигт холбогдоно. Шинэ хуудас эхлүүлэхдээ хүссэн мөрөндөө
-              <code>&lt;!-- pagebreak --&gt;</code> гэж өөрөө бичнэ.
+              бодлого болгон таньж, хугацаа ба санах ойг гарчгийн доор
+              байрлуулна. H1 байхгүй бол бодлогын өөрийн хуудсан дээр # нэмэхэд
+              metadata тухайн гарчигт холбогдоно. Шинэ хуудас эхлүүлэхдээ хүссэн
+              мөрөндөө toolbar-ийн “Шинэ хуудас эхлүүлэх” товчийг дарна.
             </p>
           </div>
           <button
@@ -393,7 +499,9 @@
               onchange="onProblemsFileSelected(event)"
             />
           </label>
-          <span class="prob-source-badge" id="prob-file-name">Файл сонгоогүй</span>
+          <span class="prob-source-badge" id="prob-file-name"
+            >Файл сонгоогүй</span
+          >
         </div>
         <div class="prob-list" id="prob-list"></div>
         <div class="prob-modal-foot">
