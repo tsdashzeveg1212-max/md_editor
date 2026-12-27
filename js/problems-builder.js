@@ -22,7 +22,15 @@ function createProblemDraft(index) {
 
 function openProblemsModal() {
   const editor = document.getElementById("md-input");
-  problemDrafts = splitProblemsFromMarkdown(editor.value);
+  problemDrafts = buildLiteralProblemCards(editor.value);
+  if (!problemDrafts.length) {
+    try {
+      problemDrafts = splitProblemsFromMarkdown(editor.value);
+    } catch (error) {
+      console.error("Бодлогын modal уншиж чадсангүй:", error);
+      problemDrafts = splitProblemsFallback(editor.value);
+    }
+  }
   if (!problemDrafts.length) problemDrafts.push(createProblemDraft(0));
   renderProblemCards();
   document.getElementById("prob-modal").hidden = false;
@@ -66,19 +74,35 @@ function removeProblemCard(index) {
   renderProblemCards();
 }
 
+function extractProblemHeading(line) {
+  const source = String(line || "").trim();
+  const markdownMatch = source.match(/^#[ \t]+(.+)$/);
+  if (markdownMatch) return markdownMatch[1].trim();
+
+  const letterMatch = source.match(/^([A-ZА-ЯЁ]\.)[ \t]+(.+)$/u);
+  if (letterMatch) return `${letterMatch[1]} ${letterMatch[2].trim()}`;
+  return "";
+}
+
 function findProblemHeadingIndexes(lines) {
   const indexes = [];
-  let fence = "";
+
   lines.forEach((line, index) => {
-    const fenceMatch = line.match(/^\s*(`{3,}|~{3,})/);
-    if (fenceMatch) {
-      const marker = fenceMatch[1][0];
-      fence = fence === marker ? "" : fence || marker;
+    const markdownMatch = String(line || "")
+      .trim()
+      .match(/^#[ \t]+(.+)$/);
+    if (markdownMatch) {
+      indexes.push(index);
       return;
     }
-    if (!fence && /^#[ \t]+.+/.test(line.trim())) indexes.push(index);
+
+    const letterMatch = String(line || "")
+      .trim()
+      .match(/^([A-ZА-ЯЁ]\.)[ \t]+(.+)$/u);
+    if (letterMatch) indexes.push(index);
   });
-  return indexes;
+
+  return [...new Set(indexes)].sort((a, b) => a - b);
 }
 
 function splitProblemsFromMarkdown(markdown) {
@@ -117,12 +141,13 @@ function splitProblemsFromMarkdown(markdown) {
   return headingIndexes.map((headingIndex, index) => {
     const sectionStart = sectionStarts[index];
     const sectionEnd = sectionStarts[index + 1] ?? lines.length;
+    const directTitle = extractProblemHeading(lines[headingIndex]);
     const parsed = parseProblemMarkdown(
       lines.slice(sectionStart, sectionEnd).join("\n"),
     );
     return {
       ...createProblemDraft(index),
-      title: parsed.heading,
+      title: directTitle || parsed.heading,
       timeLimit: parsed.timeLimit,
       memoryLimit: parsed.memoryLimit,
       content: parsed.content,
@@ -158,13 +183,7 @@ function parseProblemMarkdown(markdown) {
     .replace(/\r\n?/g, "\n")
     .split("\n");
   const h1Index = findProblemHeadingIndexes(lines)[0] ?? -1;
-  const heading =
-    h1Index >= 0
-      ? lines[h1Index]
-          .trim()
-          .replace(/^#[ \t]+/, "")
-          .trim()
-      : "";
+  const heading = h1Index >= 0 ? extractProblemHeading(lines[h1Index]) : "";
   const metadata = { timeLimit: "", memoryLimit: "" };
   const metadataMarker = markdown.match(
     /^[ \t]*<!--\s*problem-meta:([^\s]+)\s*-->[ \t]*$/im,
@@ -189,7 +208,10 @@ function parseProblemMarkdown(markdown) {
     const normalized = line
       .trim()
       .replace(/^>\s?/, "")
-      .replace(/\*\*|__/g, "");
+      .replace(/^[-*+]\s+/, "")
+      .replace(/[*_]/g, "")
+      .replace(/[()]/g, "")
+      .trim();
 
     if (/^\|.*\|$/.test(normalized)) {
       const tableLines = [];
@@ -274,7 +296,7 @@ function parseProblemMarkdown(markdown) {
       continue;
     }
 
-    const segments = normalized.split(/\s*[·;]\s*/);
+    const segments = normalized.split(/\s*[·;,]\s*/);
     const remainder = [];
     let recognized = false;
     for (const segment of segments) {
@@ -303,17 +325,127 @@ function parseProblemMarkdown(markdown) {
   };
 }
 
+function splitProblemsFallback(markdown) {
+  const lines = String(markdown || "")
+    .replace(/\r\n?/g, "\n")
+    .split("\n");
+  const headingIndexes = findProblemHeadingIndexes(lines);
+  if (!headingIndexes.length) {
+    return [
+      {
+        ...createProblemDraft(0),
+        title: "",
+        content: String(markdown || "").trim(),
+      },
+    ];
+  }
+
+  return headingIndexes.map((headingIndex, index) => {
+    const end = headingIndexes[index + 1] ?? lines.length;
+    const title = extractProblemHeading(lines[headingIndex]);
+    const content = lines
+      .slice(headingIndex + 1, end)
+      .join("\n")
+      .trim();
+    return {
+      ...createProblemDraft(index),
+      title,
+      content,
+    };
+  });
+}
+
+function normalizeProblemHeadings(markdown) {
+  let fence = null;
+
+  return String(markdown || "")
+    .replace(/\r\n?/g, "\n")
+    .split("\n")
+    .map((line) => {
+      const fenceMatch = line.match(/^\s*(`{3,}|~{3,})/);
+      if (fenceMatch) {
+        const marker = fenceMatch[1];
+        if (!fence) {
+          fence = { character: marker[0], length: marker.length };
+        } else if (
+          marker[0] === fence.character &&
+          marker.length >= fence.length
+        ) {
+          fence = null;
+        }
+        return line;
+      }
+
+      if (fence) return line;
+
+      const markdownH1 = line.match(/^ {0,3}#[ \t]+(.+)$/);
+      if (markdownH1) return `# ${markdownH1[1].trim()}`;
+
+      const letterHeading = line.trim().match(/^([A-ZА-ЯЁ]\.)\s+(.+)$/u);
+      return letterHeading
+        ? `# ${letterHeading[1]} ${letterHeading[2].trim()}`
+        : line;
+    })
+    .join("\n");
+}
+
+function buildLiteralProblemCards(markdown) {
+  const source = String(markdown || "")
+    .replace(HEAD_RE, "")
+    .replace(FOOT_RE, "")
+    .replace(/\r\n?/g, "\n");
+  const lines = source.split("\n");
+  const headings = [];
+
+  lines.forEach((line, index) => {
+    const markdownMatch = line.match(/^ {0,3}#[ \t]+(.+)$/);
+    const letterMatch = line.trim().match(/^([A-ZА-ЯЁ]\.)[ \t]+(.+)$/u);
+    if (markdownMatch) {
+      headings.push({ index, title: markdownMatch[1].trim() });
+    } else if (letterMatch) {
+      headings.push({
+        index,
+        title: `${letterMatch[1]} ${letterMatch[2].trim()}`,
+      });
+    }
+  });
+
+  if (!headings.length) return [];
+
+  return headings.map((heading, index) => {
+    const end = headings[index + 1]?.index ?? lines.length;
+    const section = [
+      `# ${heading.title}`,
+      ...lines.slice(heading.index + 1, end),
+    ].join("\n");
+    const parsed = parseProblemMarkdown(section);
+    return {
+      ...createProblemDraft(index),
+      title: heading.title,
+      timeLimit: parsed.timeLimit,
+      memoryLimit: parsed.memoryLimit,
+      content: parsed.content,
+    };
+  });
+}
+
 async function onProblemsFileSelected(event) {
   const file = event.target.files?.[0];
   event.target.value = "";
   if (!file) return;
 
   try {
-    const markdown =
-      typeof isDocxFile === "function" && isDocxFile(file)
-        ? await docxToMarkdown(file)
-        : await file.text();
-    problemDrafts = splitProblemsFromMarkdown(markdown);
+    let markdown;
+    if (typeof isDocxFile === "function" && isDocxFile(file)) {
+      markdown = await docxToMarkdown(file);
+    } else if (typeof isPdfFile === "function" && isPdfFile(file)) {
+      markdown = await pdfToText(file);
+    } else {
+      markdown = await file.text();
+    }
+    problemDrafts = buildLiteralProblemCards(markdown);
+    if (!problemDrafts.length)
+      problemDrafts = splitProblemsFromMarkdown(markdown);
     document.getElementById("prob-file-name").textContent =
       `Файл: ${file.name} · ${problemDrafts.length} бодлого`;
     renderProblemCards();
@@ -365,13 +497,13 @@ function buildSingleProblemMarkdown(draft, index) {
   const title = (draft.title || "").trim() || parsed.heading;
   const timeLimit = (draft.timeLimit || parsed.timeLimit || "").trim();
   const memoryLimit = (draft.memoryLimit || parsed.memoryLimit || "").trim();
-  const metadata = encodeURIComponent(
-    JSON.stringify({ timeLimit, memoryLimit }),
-  );
+  const details = [];
+  if (timeLimit) details.push(`**Хугацаа:** ${timeLimit}`);
+  if (memoryLimit) details.push(`**Санах ой:** ${memoryLimit}`);
 
   return [
-    `<!-- problem-meta:${metadata} -->`,
-    title ? `# ${title}` : "",
+    `# ${title || `Бодлого ${index + 1}`}`,
+    details.length ? `> ${details.join(" · ")}` : "",
     parsed.content,
   ]
     .filter(Boolean)
@@ -380,6 +512,7 @@ function buildSingleProblemMarkdown(draft, index) {
 
 function applyProblemsToEditor() {
   syncProblemDraftsFromDOM();
+  const currentCardCount = problemDrafts.length;
   if (!problemDrafts.length) return;
 
   const missingHeadingIndex = problemDrafts.findIndex((draft) => {

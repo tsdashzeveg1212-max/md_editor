@@ -109,7 +109,40 @@
                   savePDF();
                 "
               >
-                <i class="ti ti-file-type-pdf"></i><span>PDF / Хэвлэх...</span>
+                <i class="ti ti-file-type-pdf"></i><span>PDF хадгалах...</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                data-requires-doc
+                onclick="
+                  this.closest('details').open = false;
+                  printDocument();
+                "
+              >
+                <i class="ti ti-printer"></i><span>Хэвлэх...</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                data-requires-doc
+                onclick="
+                  this.closest('details').open = false;
+                  saveLaTeX();
+                "
+              >
+                <i class="ti ti-file-code"></i><span>LaTeX (.tex)...</span>
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                data-requires-doc
+                onclick="
+                  this.closest('details').open = false;
+                  saveDocx();
+                "
+              >
+                <i class="ti ti-file-word"></i><span>MS Word (.docx)...</span>
               </button>
               <div class="file-menu-separator"></div>
               <button
@@ -491,11 +524,11 @@
         </div>
         <div class="prob-file-import">
           <label class="ph-btn">
-            <i class="ti ti-file-import"></i> Нэг MD / DOCX файл сонгох
+            <i class="ti ti-file-import"></i> Нэг MD / DOCX / PDF файл сонгох
             <input
               id="prob-file-input"
               type="file"
-              accept=".md,.markdown,.txt,.docx"
+              accept=".md,.markdown,.txt,.docx,.pdf"
               onchange="onProblemsFileSelected(event)"
             />
           </label>
@@ -525,13 +558,13 @@
     </div>
 
     <!-- Нарийвчилсан JS модулиуд -->
-    <script src="js/config.js"></script>
-    <script src="js/parser.js"></script>
+    <script src="js/config.js?v=20261217b"></script>
+    <script src="js/parser.js?v=20261217b"></script>
     <script src="js/image-manager.js"></script>
-    <script src="js/file-io.js"></script>
+    <script src="js/file-io.js?v=20261217f"></script>
     <script src="js/pdf-export.js"></script>
     <script src="js/editor-ui.js"></script>
     <script src="js/main.js"></script>
-    <script src="js/problems-builder.js"></script>
+    <script src="js/problems-builder.js?v=20261217f"></script>
   </body>
 </html>

@@ -61,7 +61,7 @@
 
 .file-menu {
   position: relative;
-  z-index: 20;
+  z-index: 60;
 }
 .file-menu > summary {
   display: inline-flex;
@@ -89,7 +89,9 @@
 .file-menu-list {
   position: absolute;
   top: calc(100% + 6px);
-  left: 0;
+  right: 0;
+  left: auto;
+  z-index: 70;
   display: none;
   min-width: 238px;
   padding: 5px;
@@ -97,6 +99,7 @@
   border-radius: 7px;
   background: var(--surface);
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
+  overflow: visible;
 }
 .file-menu[open] .file-menu-list {
   display: grid;

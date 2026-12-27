@@ -6,11 +6,20 @@ function escHTML(t) {
   );
 }
 
+function normalizeLatexEntities(tex) {
+  return String(tex)
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&amp;/gi, "&")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'");
+}
+
 function renderMath(html) {
   return html
     .replace(/\$\$([^$]+?)\$\$/gs, (_, tex) => {
       try {
-        return katex.renderToString(tex.trim(), {
+        return katex.renderToString(normalizeLatexEntities(tex).trim(), {
           displayMode: true,
           throwOnError: false,
         });
@@ -20,7 +29,7 @@ function renderMath(html) {
     })
     .replace(/\$([^$\n]+?)\$/g, (_, tex) => {
       try {
-        return katex.renderToString(tex.trim(), {
+        return katex.renderToString(normalizeLatexEntities(tex).trim(), {
           displayMode: false,
           throwOnError: false,
         });
@@ -131,8 +140,9 @@ function placeLimitsUnderHeadings(text) {
           if (fence || mark) return true;
           const parts = line
             .replace(/^\s*(?:>|[-*+]\s)\s*/, "")
+            .replace(/[()*]/g, "")
             .replace(/\*|__/g, "")
-            .split(/[·;]/)
+            .split(/[·;,]/)
             .map((part) => part.trim().match(LIMIT_PART));
           if (!parts.every(Boolean)) return true;
           parts.forEach((m) => {

@@ -13,6 +13,7 @@ const MD_TYPES = [
       "text/markdown": [".md", ".markdown", ".txt"],
       "application/vnd.openxmlformats-officedocument.wordprocessingml.document":
         [".docx"],
+      "application/pdf": [".pdf"],
     },
   },
 ];
@@ -182,12 +183,71 @@ async function docxToMarkdown(file) {
   return htmlToMarkdown(res.value);
 }
 
+async function pdfToText(file) {
+  let pdfjs;
+  try {
+    pdfjs =
+      await import("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.min.mjs");
+  } catch (error) {
+    throw new Error(
+      "PDF.js сан ачаалагдаагүй байна. Интернэт холболтоо шалгана уу.",
+    );
+  }
+
+  pdfjs.GlobalWorkerOptions.workerSrc =
+    "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/4.10.38/pdf.worker.min.mjs";
+  const data = new Uint8Array(await file.arrayBuffer());
+  const pdf = await pdfjs.getDocument({ data }).promise;
+  const pages = [];
+
+  for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
+    const page = await pdf.getPage(pageNumber);
+    const content = await page.getTextContent();
+    const lines = [];
+    let previousY = null;
+
+    content.items.forEach((item) => {
+      const y = item.transform?.[5];
+      if (previousY !== null && y !== previousY && lines.length)
+        lines.push("\n");
+      lines.push(item.str);
+      if (item.hasEOL) lines.push("\n");
+      previousY = y;
+    });
+
+    pages.push(
+      lines
+        .join(" ")
+        .replace(/[ \t]+\n/g, "\n")
+        .replace(/\n{3,}/g, "\n\n")
+        .trim(),
+    );
+  }
+
+  return pages.filter(Boolean).join("\n\n");
+}
+
+function isPdfFile(file) {
+  return !!(file && /\.pdf$/i.test(file.name || ""));
+}
+
 async function openFileObj(file, handle) {
   if (!file) return;
   if (isDocxFile(file)) {
     const md = await docxToMarkdown(file);
     loadText(toMdFileName(file.name), md, null);
     setDirty(true);
+  } else if (isPdfFile(file)) {
+    const extracted = await pdfToText(file);
+
+    input.value = extracted.trim().replace(/\n{3,}/g, "\n\n") + "\n";
+    setDocOpen(true);
+    setFileName(file.name.replace(/\.pdf$/i, "") + ".md");
+    resetEditorHistory();
+    render();
+    setDirty(true);
+    input.scrollTop = 0;
+    preview.scrollTop = 0;
   } else {
     loadText(file.name, await file.text(), handle || null);
   }

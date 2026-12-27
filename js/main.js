@@ -511,6 +511,13 @@ preview.addEventListener("click", (e) => {
   if (img && img.dataset.idx != null) openImgPanel(+img.dataset.idx);
 });
 document.addEventListener("mousedown", (e) => {
+  const fileMenu = e.target.closest?.(".file-menu");
+  if (!fileMenu) {
+    document.querySelectorAll(".file-menu[open]").forEach((menu) => {
+      menu.open = false;
+    });
+  }
+
   if (ipIdx < 0) return;
   if (
     ip.contains(e.target) ||
@@ -518,6 +525,13 @@ document.addEventListener("mousedown", (e) => {
   )
     return;
   closeImgPanel();
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  document.querySelectorAll(".file-menu[open]").forEach((menu) => {
+    menu.open = false;
+  });
 });
 ipW.addEventListener("input", () => {
   const v = ipW.value.trim().replace(/\s*px$/i, "");
