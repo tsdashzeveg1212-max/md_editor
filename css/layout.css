@@ -53,6 +53,7 @@
   color: var(--ink3);
 }
 
+.appbar-left,
 .appbar-right {
   display: flex;
   align-items: center;
@@ -89,8 +90,8 @@
 .file-menu-list {
   position: absolute;
   top: calc(100% + 6px);
-  right: 0;
-  left: auto;
+  right: auto;
+  left: 0;
   z-index: 70;
   display: none;
   min-width: 238px;
