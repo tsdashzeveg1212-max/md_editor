@@ -1,4 +1,43 @@
 /* Зургийн тохиргооны самбар */
+.problems-toast {
+  position: fixed;
+  z-index: 1000;
+  right: 22px;
+  top: 18px;
+  max-width: min(420px, calc(100vw - 44px));
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.18);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 13.5px;
+  line-height: 1.45;
+  opacity: 0;
+  transform: translateY(-12px);
+  pointer-events: none;
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease;
+}
+.problems-toast.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+.problems-toast-icon {
+  display: inline-flex;
+  color: var(--teal-ink);
+  font-size: 18px;
+  flex: 0 0 auto;
+}
+.problems-toast-warning .problems-toast-icon {
+  color: var(--rose-ink);
+}
+
 .imgpanel {
   position: fixed;
   z-index: 40;
@@ -349,9 +388,47 @@
   font-size: 12px;
   font-weight: 700;
 }
-.prob-grid-3 {
+.prob-contest-fields,
+.prob-grid-4 {
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr;
+  grid-template-columns: 2fr 2fr 2fr;
+  gap: 10px;
+}
+.prob-contest-fields {
+  padding: 12px 2px 0;
+}
+.prob-logo-preview {
+  display: block;
+  min-height: 18px;
+  margin-top: 5px;
+}
+.prob-logo-preview img {
+  max-width: 82px;
+  max-height: 48px;
+  object-fit: contain;
+  display: block;
+}
+.prob-logo-remove {
+  margin-top: 6px;
+}
+.prob-logo-remove-icon {
+  width: 28px;
+  height: 28px;
+  margin-top: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface2);
+  color: var(--ink);
+  cursor: pointer;
+}
+.prob-logo-select {
+  margin-top: 6px;
+}
+.prob-grid-4 {
+  grid-template-columns: 2fr 1fr 1fr 90px;
   gap: 10px;
   margin-bottom: 10px;
 }
@@ -499,7 +576,9 @@
     max-height: 94vh;
     padding: 13px;
   }
-  .prob-grid-3 {
+  .prob-grid-3,
+  .prob-grid-4,
+  .prob-contest-fields {
     grid-template-columns: 1fr 1fr;
   }
   .prob-grid-3 .prob-field:first-child {

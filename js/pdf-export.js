@@ -1,6 +1,7 @@
 // Толгой, хөл (Header / Footer) болон PDF хэвлэх
 const HEAD_RE = /<!--\s*header:\s*([\s\S]*?)\s*-->[ \t]*\n?/i;
 const FOOT_RE = /<!--\s*footer:\s*([\s\S]*?)\s*-->[ \t]*\n?/i;
+const CONTEST_RE = /<!--\s*contest:\s*([\s\S]*?)\s*-->/i;
 const PAGE_TOKEN = /(page\/pages|pages|page)/gi;
 
 function headerHTML(cls) {
@@ -89,7 +90,7 @@ function insHeader() {
     return;
   }
   input.setRangeText(
-    "<!-- header: Олимпиад · Бодлого 1 · Ангилал -->\n",
+    "<!-- header: Mongolian Intercollegiate Programming Contest · 2026.12.27 -->\n",
     0,
     0,
     "end",
@@ -113,7 +114,7 @@ function insFooter() {
 
 const printCSS = `
   * { box-sizing: border-box; }
-  body { margin: 0; padding: 0 18mm; font-family: 'Manrope', -apple-system, sans-serif; font-size: 11.5pt; line-height: 1.7; color: #0f172a; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { margin: 0; padding: 0; font-family: 'Manrope', -apple-system, sans-serif; font-size: 11.5pt; line-height: 1.7; color: #0f172a; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   h1 { font-size: 21pt; font-weight: 800; color: #0f172a; margin: 0 0 14px; padding-bottom: 8px; border-bottom: 2px solid #e2e8f0; }
   h2 { font-size: 15pt; font-weight: 700; margin: 20px 0 9px; color: #0f172a; padding-bottom: 4px; border-bottom: 1px solid #e2e8f0; }
   h3 { font-size: 12.5pt; font-weight: 700; margin: 15px 0 7px; color: #0f172a; }
@@ -122,9 +123,10 @@ const printCSS = `
   ul, ol { margin: 0 0 11px; padding-left: 22px; }
   li { margin: 4px 0; }
   code { font-family: 'JetBrains Mono', monospace; font-size: 10pt; background: #f8fafc; border: 1px solid #e2e8f0; color: #be123c; padding: 1px 5px; border-radius: 4px; }
-  pre { display: block; width: 100%; max-width: 100%; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px 14px; overflow: visible; overflow-wrap: anywhere; white-space: pre-wrap; margin: 0 0 12px; line-height: 1.45; page-break-inside: auto; break-inside: auto; }
+  pre { display: block; width: 100%; max-width: 100%; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px 14px; overflow: visible; overflow-wrap: anywhere; white-space: pre-wrap; margin: 0 0 12px; line-height: 1.45; page-break-inside: avoid; break-inside: avoid; }
   pre code { display: block; background: none; border: none; color: #0f172a; padding: 0; font-size: 10pt; white-space: inherit; overflow-wrap: anywhere; }
-  table { border-collapse: collapse; width: 100%; margin: 0 0 14px; font-size: 10.5pt; border: 1px solid #cbd5e1; page-break-inside: auto; break-inside: auto; }
+  table { border-collapse: collapse; width: 100%; margin: 0 0 14px; font-size: 10.5pt; border: 1px solid #cbd5e1; page-break-inside: avoid; break-inside: avoid; }
+  .print-section table { page-break-inside: avoid; break-inside: avoid; }
   tr { page-break-inside: avoid; break-inside: avoid; }
   th, td { padding: 7px 11px; border: 1px solid #cbd5e1; }
   th { background: #f1f5f9; color: #0f172a; font-weight: 700; }
@@ -150,18 +152,29 @@ const printCSS = `
   .hljs-number, .hljs-literal { color: #be123c; }
   .hljs-meta, .hljs-meta .hljs-keyword { color: #be123c; }
   .hljs-comment, .hljs-doctag { color: #94a3b8; font-style: italic; }
-  table.page-wrap { width: 100%; border: none; margin: 0; page-break-inside: auto; break-inside: auto; font-family: inherit; font-size: inherit; }
-  table.page-wrap.page-start { break-before: page; page-break-before: always; }
-  table.page-wrap > thead > tr > td, table.page-wrap > tbody > tr > td, table.page-wrap > tfoot > tr > td { padding: 0; border: none; background: none; page-break-inside: auto; break-inside: auto; }
-  table.page-wrap > tbody > tr { page-break-inside: auto; break-inside: auto; }
+  .page-wrap { width: 210mm; height: 297mm; display: grid; grid-template-rows: 38mm 251mm 8mm; overflow: hidden; margin: 0; page-break-after: always; break-after: page; page-break-inside: avoid; break-inside: avoid; font-family: inherit; font-size: inherit; }
+  .page-wrap:last-child { page-break-after: avoid; break-after: avoid; }
+  .page-head-wrap { width: 210mm; height: 38mm; overflow: hidden; }
+  .page-body { width: 210mm; height: 251mm; padding: 0 18mm; overflow: hidden; }
+  .page-foot-wrap { width: 210mm; height: 8mm; }
   .pg-space { height: 18mm; }
   .page-break { height: 0; break-before: page; page-break-before: always; }
-  .page-head { display: flex; justify-content: space-between; gap: 12px; font-size: 9pt; color: #475569; padding-bottom: 6px; margin-bottom: 16px; border-bottom: 1px solid #cbd5e1; }
-  .page-head b { color: #2563eb; font-weight: 700; }
+  .page-head { display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 12px; width: 100%; height: 30mm; font-size: 9pt; color: #475569; padding: 8mm 18mm 5mm; margin: 0 0 8mm; border-bottom: 1.5px solid #2563eb; }
+  .page-head-brand { display: flex; flex-direction: row; align-items: center; gap: 8px; }
+  .page-head-brand-text { display: flex; flex-direction: column; gap: 2px; }
+  .page-head-brand b { color: #2563eb; font-size: 11pt; font-weight: 800; }
+  .page-head-problem { color: #2563eb; font-size: 18pt; font-weight: 800; white-space: nowrap; }
+  .page-head-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+  .page-head-logo { max-width: 38mm; max-height: 16mm; object-fit: contain; }
+  .page-foot { display: grid; grid-template-columns: 1fr auto; align-items: center; width: 100%; min-height: 8mm; padding: 0 18mm; border-top: 1px solid #0f172a; font-size: 9pt; font-weight: 600; color: #0f172a; }
+  .page-counter { white-space: nowrap; }
 `;
 
 function openPrintDocument(mode = "print") {
   closeImgPanel();
+  if (typeof render === "function") {
+    render();
+  }
   const title =
     (document.getElementById("filename").textContent || "document").replace(
       /\.(md|markdown|txt)$/i,
@@ -177,44 +190,228 @@ function openPrintDocument(mode = "print") {
 
   const clone = preview.cloneNode(true);
   clone.querySelectorAll(".doc-head, .doc-foot").forEach((el) => el.remove());
-  const head = headerHTML("page-head");
 
-  const fp = footerParts();
-  const foot = fp ? "on" : "";
-  const boxCSS =
-    "font-family: Manrope, sans-serif; font-size: 9pt; color: #4a5878;";
-  const pageCSS = fp
-    ? "@page { margin: 0 0 14mm; @bottom-left { content: " +
-      footerCSSContent(fp[0]) +
-      "; " +
-      boxCSS +
-      " text-align: left; padding-left: 18mm; } @bottom-center { content: " +
-      footerCSSContent(fp[1]) +
-      "; " +
-      boxCSS +
-      " text-align: center; } @bottom-right { content: " +
-      footerCSSContent(fp[2]) +
-      "; " +
-      boxCSS +
-      " text-align: right; padding-right: 18mm; } }"
-    : "@page { margin: 0; }";
+  const contestMatch = input.value.match(CONTEST_RE);
+  const contestParts =
+    contestMatch?.[1].split("|").map((part) => part.trim()) || [];
+  const contestName =
+    contestParts[0] || "Mongolian Intercollegiate Programming Contest";
+  const contestMeta = contestParts[1] || "2026.12.27";
+  const footerTemplate =
+    contestParts[2] ||
+    `${contestParts[3] ? contestParts[3] + " " : ""}{letter}: {title}`;
+  const problemLabel = contestParts[3] || "";
+  const logoData =
+    window.problemLogoData ||
+    sessionStorage.getItem("problemLogoData") ||
+    "";
 
-  const sections = clone.innerHTML.split(
-    /<div class="page-break"[^>]*><\/div>/g,
-  );
-  const bodyHTML = sections
-    .map(
-      (section, index) =>
-        '<table class="page-wrap' +
-        (index ? " page-start" : "") +
-        '"><thead><tr><td><div class="pg-space"></div>' +
-        head +
-        '</td></tr></thead><tfoot><tr><td><div class="pg-space" style="height:' +
-        (foot ? "4mm" : "18mm") +
-        '"></div></td></tr></tfoot><tbody><tr><td>' +
+
+  const pageCSS = "@page { size: A4; margin: 0; }";
+
+  const sourceProblems = [];
+  const sourceLines = input.value.replace(/\r\n?/g, "\n").split("\n");
+  let pendingLetter = "";
+  let currentProblem = null;
+
+  sourceLines.forEach((line) => {
+    const letterMatch = line.match(
+      /^[ \t]*<!--[ \t]*problem-letter:[ \t]*([^\s]+)[ \t]*-->[ \t]*$/i,
+    );
+    if (letterMatch) {
+      pendingLetter = letterMatch[1].trim();
+      return;
+    }
+    const h1Match = line.match(/^ {0,3}#[ \t]+(.+)$/);
+    if (h1Match) {
+      if (currentProblem) sourceProblems.push(currentProblem);
+      currentProblem = {
+        title: h1Match[1].replace(/<[^>]+>/g, "").trim(),
+        letter: pendingLetter || String.fromCharCode(65 + sourceProblems.length),
+        parts: [line],
+      };
+      pendingLetter = "";
+      return;
+    }
+    if (currentProblem) {
+      if (/^[ \t]*<!--[ \t]*pagebreak[ \t]*-->[ \t]*$/i.test(line)) {
+        currentProblem.parts.push("<!--PAGEBREAK-->");
+      } else {
+        currentProblem.parts.push(line);
+      }
+    }
+  });
+  if (currentProblem) sourceProblems.push(currentProblem);
+
+  if (!sourceProblems.length) {
+    const fallbackTitle = (input.value.match(/^ {0,3}#[ \t]+(.+)$/m)?.[1] || "").trim();
+    sourceProblems.push({ title: fallbackTitle, letter: "A", parts: [input.value] });
+  }
+
+  const probe = document.createElement("div");
+  probe.style.cssText =
+    "position:fixed;left:-10000px;top:0;width:174mm;visibility:hidden;pointer-events:none;font-family:Manrope,sans-serif;font-size:11.5pt;line-height:1.7;";
+  document.body.appendChild(probe);
+
+  const capacityProbe = document.createElement("div");
+  capacityProbe.style.height = "251mm";
+  document.body.appendChild(capacityProbe);
+  const printCapacity = capacityProbe.getBoundingClientRect().height;
+  document.body.removeChild(capacityProbe);
+
+  const printableSections = [];
+  const splitSectionStarts = [];
+  const printableProblemIndexes = [];
+
+  sourceProblems.forEach((problem, problemIndex) => {
+    const explicitParts = problem.parts.join("\n").split("<!--PAGEBREAK-->");
+    explicitParts.forEach((explicitPart, explicitIndex) => {
+      const cleaned = explicitPart.trim();
+      if (!cleaned) return;
+
+      const includeHeading = explicitIndex === 0;
+      const markdown = includeHeading
+        ? cleaned
+        : cleaned.replace(/^ {0,3}#[ \t]+.+$/gm, "");
+      const markdownLines = markdown.split("\n");
+      const exampleIndex = markdownLines.findIndex((line) =>
+        /^\s*\*\*(?:Жишээ|Example|Examples)\s*:?\*\*\s*$/.test(line),
+      );
+      const logicalParts =
+        includeHeading && exampleIndex > 0
+          ? [
+              markdownLines.slice(0, exampleIndex).join("\n").trim(),
+              markdownLines.slice(exampleIndex).join("\n").trim(),
+            ]
+          : [markdown];
+
+      logicalParts.forEach((logicalMarkdown, logicalIndex) => {
+        if (!logicalMarkdown) return;
+        probe.innerHTML = renderMath(parseMd(expandImages(logicalMarkdown)));
+        const nodes = [...probe.children];
+        if (!nodes.length) return;
+        if ((explicitIndex > 0 || logicalIndex > 0) && nodes[0]?.tagName === "H1") {
+          nodes.shift();
+        }
+
+        const chunks = [];
+        let current = [];
+        let currentHeight = 0;
+        probe.replaceChildren();
+        nodes.forEach((node) => {
+          const nodeHeight =
+            node.getBoundingClientRect().height ||
+            node.offsetHeight ||
+            node.scrollHeight ||
+            0;
+          const isAtomic =
+            node.tagName === "PRE" ||
+            node.tagName === "TABLE" ||
+            node.tagName === "IMG";
+          probe.appendChild(node.cloneNode(true));
+          const measuredProbeHeight =
+            probe.scrollHeight ||
+            probe.getBoundingClientRect().height ||
+            0;
+          if (
+            (measuredProbeHeight > printCapacity ||
+              currentHeight + nodeHeight > printCapacity ||
+              (isAtomic && nodeHeight > printCapacity)) &&
+            current.length
+          ) {
+            probe.replaceChildren();
+            chunks.push(current);
+            current = [node];
+            currentHeight = nodeHeight;
+            probe.appendChild(node.cloneNode(true));
+          } else {
+            current.push(node);
+            currentHeight += nodeHeight;
+          }
+        });
+        if (current.length) chunks.push(current);
+
+        chunks.forEach((chunk, chunkIndex) => {
+          if (!chunk.length) return;
+          printableSections.push(chunk.map((node) => node.outerHTML).join(""));
+          splitSectionStarts.push(
+            explicitIndex > 0 || logicalIndex > 0 || chunkIndex > 0,
+          );
+          printableProblemIndexes.push(problemIndex);
+        });
+      });
+    });
+  });
+  document.body.removeChild(probe);
+
+  const problemPages = sourceProblems.map(() => []);
+  const pageContexts = printableSections.map((section, pageIndex) => {
+    const problemIndex = printableProblemIndexes[pageIndex] ?? 0;
+    const problem = sourceProblems[problemIndex] || sourceProblems[0];
+    problemPages[problemIndex].push(problemPages[problemIndex].length + 1);
+    const pageInProblem = problemPages[problemIndex].length;
+
+    return {
+      letter: escHTML(problem.letter),
+      title: escHTML(problem.title),
+      problemIndex,
+      pageInProblem,
+    };
+  });
+  const problemPageCounts = problemPages.map((pages) => pages.length);
+
+  const problemHeaderHTML = (context, cls) => ({
+    title: context.title,
+    letter: context.letter,
+    problemIndex: context.problemIndex,
+    pageInProblem: context.pageInProblem,
+    html:
+      '<div class="' +
+      cls +
+      '">' +
+      '<div class="page-head-brand">' +
+      (logoData && /^data:image\/(?:png|jpeg|webp);base64,/i.test(logoData)
+        ? '<img class="page-head-logo" src="' +
+          escHTML(logoData) +
+          '" alt="Лого">'
+        : "") +
+      '<div class="page-head-brand-text"><b>' +
+      escHTML(contestName) +
+      "</b>" +
+      "<span>" +
+      escHTML(contestMeta) +
+      "</span></div></div>" +
+      '<div class="page-head-actions">' +
+      '<strong class="page-head-problem">' +
+      (problemLabel ? escHTML(problemLabel) + " " : "") +
+      context.letter +
+      "</strong></div></div>",
+  });
+
+  const bodyHTML = printableSections
+    .map((section, index) => {
+      const problem = problemHeaderHTML(pageContexts[index], "page-head");
+      const continuation = splitSectionStarts[index] ? " page-continuation" : "";
+      return (
+        '<div class="page-wrap' +
+        continuation +
+        '" data-print-problem="' +
+        problem.problemIndex +
+        '"><div class="page-head-wrap">' +
+        problem.html +
+        '</div><div class="page-body"><div class="print-section">' +
         section +
-        "</td></tr></tbody></table>",
-    )
+        '</div></div><div class="page-foot-wrap"><div class="page-foot"><span>' +
+        escHTML(footerTemplate)
+          .replace(/\{letter\}/gi, problem.letter)
+          .replace(/\{title\}/gi, problem.title) +
+        '</span><span class="page-counter">Хуудас ' +
+        problem.pageInProblem +
+        " / " +
+        problemPageCounts[problem.problemIndex] +
+        "</span></div></div></div>"
+      );
+    })
     .join("");
 
   const doc = win.document;
@@ -242,8 +439,20 @@ function openPrintDocument(mode = "print") {
 
   const go = () => {
     win.focus();
+    let printStarted = false;
+    const closeWindow = () => {
+      if (win.closed) return;
+      if (!printStarted) return;
+      try {
+        win.close();
+      } catch (error) {
+        console.error("Print popup:", error);
+      }
+    };
+    win.addEventListener("afterprint", closeWindow, { once: true });
+    printStarted = true;
     win.print();
-    win.close();
+    window.setTimeout(closeWindow, 1500);
   };
   const run = () => {
     if (doc.fonts && doc.fonts.ready)

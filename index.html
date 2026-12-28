@@ -508,11 +508,8 @@
               <i class="ti ti-file-stack"></i> Олимпиадын бодлого бэлтгэх
             </h2>
             <p class="prob-modal-sub">
-              Нэг Word эсвэл Markdown файл сонгоно. Файлын H1 бүрийг тусдаа
-              бодлого болгон таньж, хугацаа ба санах ойг гарчгийн доор
-              байрлуулна. H1 байхгүй бол бодлогын өөрийн хуудсан дээр # нэмэхэд
-              metadata тухайн гарчигт холбогдоно. Шинэ хуудас эхлүүлэхдээ хүссэн
-              мөрөндөө toolbar-ийн “Шинэ хуудас эхлүүлэх” товчийг дарна.
+              Бодлогын мэдээллийг бөглөж, редакторын текстэнд оруулна. H1
+              байхгүй бол бодлогын гарчигт metadata-г автоматаар холбоно.
             </p>
           </div>
           <button
@@ -524,19 +521,64 @@
             <i class="ti ti-x"></i>
           </button>
         </div>
-        <div class="prob-file-import">
-          <label class="ph-btn">
-            <i class="ti ti-file-import"></i> Нэг MD / DOCX / PDF файл сонгох
+        <div class="prob-contest-fields">
+          <label class="prob-field"
+            >Олимпиадын нэр
             <input
-              id="prob-file-input"
-              type="file"
-              accept=".md,.markdown,.txt,.docx,.pdf"
-              onchange="onProblemsFileSelected(event)"
+              id="prob-contest-name"
+              value="Mongolian Intercollegiate Programming Contest"
+              placeholder="Mongolian Intercollegiate Programming Contest"
             />
           </label>
-          <span class="prob-source-badge" id="prob-file-name"
-            >Файл сонгоогүй</span
-          >
+          <label class="prob-field"
+            >Олимпиадын огноо
+            <input id="prob-contest-meta" type="date" value="2026-12-27" />
+          </label>
+          <label class="prob-field"
+            >Footer загвар
+            <input
+              id="prob-footer-template"
+              value="Бодлого {letter}: {title}"
+              placeholder="Бодлого {letter}: {title}"
+            />
+          </label>
+          <label class="prob-field"
+            >Бодлогын нэрийн хэсэг
+            <input
+              id="prob-problem-label"
+              value=""
+              placeholder="Хоосон бол зөвхөн тэмдэгт харагдана"
+            />
+          </label>
+          <label class="prob-field"
+            >Лого
+            <input
+              id="prob-logo-input"
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              onchange="onProblemLogoSelected(event)"
+              hidden
+            />
+            <button
+              type="button"
+              class="ph-btn prob-logo-select"
+              onclick="document.getElementById('prob-logo-input').click()"
+            >
+              Зураг сонгох
+            </button>
+            <span id="prob-logo-preview" class="prob-logo-preview"></span>
+            <button
+              type="button"
+              id="prob-logo-remove"
+              class="prob-logo-remove-icon"
+              onclick="removeProblemLogo()"
+              hidden
+              title="Лого устгах"
+              aria-label="Лого устгах"
+            >
+              <i class="ti ti-x"></i>
+            </button>
+          </label>
         </div>
         <div class="prob-list" id="prob-list"></div>
         <div class="prob-modal-foot">
@@ -552,7 +594,7 @@
               class="mbtn mbtn-main"
               onclick="applyProblemsToEditor()"
             >
-              <i class="ti ti-check"></i><span>Хуудсууд үүсгэх</span>
+              <i class="ti ti-check"></i><span>Оруулах</span>
             </button>
           </div>
         </div>
@@ -564,9 +606,9 @@
     <script src="js/parser.js?v=20261217b"></script>
     <script src="js/image-manager.js"></script>
     <script src="js/file-io.js?v=20261217f"></script>
-    <script src="js/pdf-export.js"></script>
+    <script src="js/pdf-export.js?v=20261228an"></script>
     <script src="js/editor-ui.js"></script>
     <script src="js/main.js"></script>
-    <script src="js/problems-builder.js?v=20261217f"></script>
+    <script src="js/problems-builder.js?v=20261228ai"></script>
   </body>
 </html>

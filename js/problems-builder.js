@@ -1,4 +1,52 @@
 let problemDrafts = [];
+let problemLogoData = "";
+
+function setProblemLogoData(value) {
+  problemLogoData = value || "";
+  window.problemLogoData = problemLogoData;
+  if (problemLogoData) {
+    sessionStorage.setItem("problemLogoData", problemLogoData);
+  } else {
+    sessionStorage.removeItem("problemLogoData");
+  }
+}
+
+function removeProblemLogo() {
+  setProblemLogoData("");
+  const input = document.getElementById("prob-logo-input");
+  if (input) input.value = "";
+  const preview = document.getElementById("prob-logo-preview");
+  if (preview) preview.innerHTML = "";
+  const removeButton = document.getElementById("prob-logo-remove");
+  if (removeButton) removeButton.hidden = true;
+}
+
+function refreshProblemLogoPreview() {
+  const preview = document.getElementById("prob-logo-preview");
+  const removeButton = document.getElementById("prob-logo-remove");
+  if (preview) {
+    preview.innerHTML = problemLogoData
+      ? `<img src="${problemEscapeHTML(problemLogoData)}" alt="Лого">`
+      : "";
+  }
+  if (removeButton) removeButton.hidden = !problemLogoData;
+}
+
+function onProblemLogoSelected(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  if (!/^image\/(?:png|jpeg|webp)$/i.test(file.type)) {
+    alert("Зөвхөн PNG, JPEG эсвэл WebP зургийг сонгоно уу.");
+    event.target.value = "";
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => {
+    setProblemLogoData(String(reader.result || ""));
+    refreshProblemLogoPreview();
+  };
+  reader.readAsDataURL(file);
+}
 
 function problemEscapeHTML(value) {
   return String(value ?? "")
@@ -15,6 +63,7 @@ function createProblemDraft(index) {
     title: "",
     timeLimit: "",
     memoryLimit: "",
+    letter: String.fromCharCode(65 + index),
     content: "",
     sourceLabel: "Гараар бичих",
   };
@@ -22,6 +71,30 @@ function createProblemDraft(index) {
 
 function openProblemsModal() {
   const editor = document.getElementById("md-input");
+  setProblemLogoData(
+    sessionStorage.getItem("problemLogoData") ||
+      String(window.problemLogoData || ""),
+  );
+  refreshProblemLogoPreview();
+  const contestMatch = editor.value.match(/<!--[ \t]*contest:[\s\S]*?-->/i);
+  if (contestMatch) {
+    const parts = contestMatch[0]
+      .replace(/^<!--[ \t]*contest:[ \t]*|[ \t]*-->$/gi, "")
+      .split("|")
+      .map((part) => part.trim());
+    if (parts[0]) document.getElementById("prob-contest-name").value = parts[0];
+    if (parts[1]) {
+      const dateInput = document.getElementById("prob-contest-meta");
+      dateInput.value = parts[1].replace(
+        /(\d{4})\.(\d{2})\.(\d{2})/,
+        "$1-$2-$3",
+      );
+    }
+    if (parts[2])
+      document.getElementById("prob-footer-template").value = parts[2];
+    document.getElementById("prob-problem-label").value =
+      parts[3]?.trim() || "";
+  }
   problemDrafts = buildLiteralProblemCards(editor.value);
   if (!problemDrafts.length) {
     try {
@@ -36,9 +109,45 @@ function openProblemsModal() {
   document.getElementById("prob-modal").hidden = false;
 }
 
-function closeProblemsModal() {
+function closeProblemsModal(clearLogo = true) {
   syncProblemDraftsFromDOM();
+  if (clearLogo) removeProblemLogo();
   document.getElementById("prob-modal").hidden = true;
+}
+
+function showProblemsToast(message, kind = "success") {
+  let toast = document.getElementById("problems-toast");
+  if (!toast) {
+    toast = document.createElement("div");
+    toast.id = "problems-toast";
+    toast.className = "problems-toast";
+    toast.setAttribute("role", "status");
+    toast.setAttribute("aria-live", "polite");
+    document.body.appendChild(toast);
+  }
+  toast.className = `problems-toast problems-toast-${kind}`;
+  toast.innerHTML =
+    `<span class="problems-toast-icon"><i class="ti ${kind === "warning" ? "ti-alert-triangle" : "ti-circle-check"}"></i></span>` +
+    `<span>${problemEscapeHTML(message)}</span>`;
+  toast.classList.add("show");
+  window.clearTimeout(showProblemsToast.timer);
+  showProblemsToast.timer = window.setTimeout(() => {
+    toast.classList.remove("show");
+  }, 3200);
+}
+
+function scrollProblemsToTop() {
+  const editor = document.getElementById("md-input");
+  const preview =
+    document.getElementById("md-preview") ||
+    document.getElementById("preview");
+  if (editor) {
+    editor.scrollTop = 0;
+    editor.setSelectionRange(0, 0);
+  }
+  if (preview) preview.scrollTop = 0;
+  if (typeof scrollToTop === "function") scrollToTop();
+  window.scrollTo({ top: 0, left: 0, behavior: "smooth" });
 }
 
 function updateProblemDraft(index, field, value) {
@@ -51,10 +160,13 @@ function syncProblemDraftsFromDOM() {
   document.querySelectorAll("#prob-list .prob-card").forEach((card, index) => {
     const draft = problemDrafts[index];
     if (!draft) return;
-    draft.title = card.querySelector(".p-title").value;
-    draft.timeLimit = card.querySelector(".p-time").value;
-    draft.memoryLimit = card.querySelector(".p-memory").value;
-    draft.content = card.querySelector(".p-content").value;
+    draft.title = card.querySelector(".p-title")?.value ?? draft.title;
+    draft.timeLimit = card.querySelector(".p-time")?.value ?? draft.timeLimit;
+    draft.memoryLimit =
+      card.querySelector(".p-memory")?.value ?? draft.memoryLimit;
+    draft.letter =
+      card.querySelector(".p-letter")?.value.trim() || draft.letter;
+    draft.content = card.querySelector(".p-content")?.value ?? draft.content;
   });
 }
 
@@ -419,8 +531,13 @@ function buildLiteralProblemCards(markdown) {
       ...lines.slice(heading.index + 1, end),
     ].join("\n");
     const parsed = parseProblemMarkdown(section);
+    const letterMatch = lines
+      .slice(Math.max(0, heading.index - 3), heading.index)
+      .join("\n")
+      .match(/<!--[ \t]*problem-letter:[ \t]*([^\s-]+)[ \t]*-->/i);
     return {
       ...createProblemDraft(index),
+      letter: letterMatch?.[1].trim() || String.fromCharCode(65 + index),
       title: heading.title,
       timeLimit: parsed.timeLimit,
       memoryLimit: parsed.memoryLimit,
@@ -455,6 +572,43 @@ async function onProblemsFileSelected(event) {
   }
 }
 
+function normalizeProblemContent(markdown) {
+  const lines = String(markdown || "")
+    .replace(/\r\n?/g, "\n")
+    .split("\n");
+  const out = [];
+  let inTable = false;
+
+  lines.forEach((line) => {
+    const tableLine = /^[ \t]*\|.*\|[ \t]*$/.test(line);
+    if (tableLine) {
+      if (!inTable && out.length && out[out.length - 1].trim()) {
+        out.push("");
+      }
+      out.push(line);
+      inTable = true;
+      return;
+    }
+    if (inTable) {
+      if (line.trim()) out.push("");
+      inTable = false;
+    }
+    if (
+      /^ {0,3}#{1,6}[ \t]+/.test(line) &&
+      out.length &&
+      out[out.length - 1].trim()
+    ) {
+      out.push("");
+    }
+    out.push(line);
+  });
+
+  return out
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 function renderProblemCards() {
   const list = document.getElementById("prob-list");
   list.replaceChildren();
@@ -465,14 +619,14 @@ function renderProblemCards() {
     card.id = `prob-card-${index}`;
     card.innerHTML = `
       <div class="prob-card-top">
-        <span>Хуудас ${index + 1} · Бодлого ${index + 1}</span>
+        <span>Бодлого ${problemEscapeHTML(draft.letter || String.fromCharCode(65 + index))}</span>
         ${
           problemDrafts.length > 1
             ? `<button type="button" class="ph-btn ph-btn-close" onclick="removeProblemCard(${index})" title="Бодлого устгах"><i class="ti ti-trash"></i></button>`
             : ""
         }
       </div>
-      <div class="prob-grid-3">
+      <div class="prob-grid-4">
         <label class="prob-field">Гарчиг (H1)
           <input class="p-title" value="${problemEscapeHTML(draft.title)}" oninput="updateProblemDraft(${index}, 'title', this.value)" placeholder="Файлын # гарчиг автоматаар танигдана">
         </label>
@@ -482,11 +636,10 @@ function renderProblemCards() {
         <label class="prob-field">Санах ой
           <input class="p-memory" value="${problemEscapeHTML(draft.memoryLimit)}" oninput="updateProblemDraft(${index}, 'memoryLimit', this.value)" placeholder="Жишээ: 256 МБ">
         </label>
+        <label class="prob-field">Даалгавар
+          <input class="p-letter" value="${problemEscapeHTML(draft.letter || String.fromCharCode(65 + index))}" oninput="updateProblemDraft(${index}, 'letter', this.value)" placeholder="A">
+        </label>
       </div>
-      <label class="prob-field">Агуулга (Markdown)
-        <textarea class="p-content" oninput="updateProblemDraft(${index}, 'content', this.value)" placeholder="# Гарчиг&#10;Бодлогын өгүүлбэр...">${problemEscapeHTML(draft.content)}</textarea>
-        <span class="prob-source-badge">H1 байхгүй бол дараа нь засварлах цонхонд # нэмэхэд мэдээлэл гарчгийн доор харагдана.</span>
-      </label>
     `;
     list.appendChild(card);
   });
@@ -501,10 +654,13 @@ function buildSingleProblemMarkdown(draft, index) {
   if (timeLimit) details.push(`**Хугацаа:** ${timeLimit}`);
   if (memoryLimit) details.push(`**Санах ой:** ${memoryLimit}`);
 
+  const letter = (draft.letter || String.fromCharCode(65 + index)).trim();
+  const normalizedContent = normalizeProblemContent(parsed.content);
   return [
+    `<!-- problem-letter: ${letter} -->`,
     `# ${title || `Бодлого ${index + 1}`}`,
     details.length ? `> ${details.join(" · ")}` : "",
-    parsed.content,
+    normalizedContent,
   ]
     .filter(Boolean)
     .join("\n\n");
@@ -521,11 +677,31 @@ function applyProblemsToEditor() {
   });
 
   const pageSections = problemDrafts.map(buildSingleProblemMarkdown);
-  const combined = pageSections.join("\n\n") + "\n";
+  const combined = pageSections.join("\n\n<!-- pagebreak -->\n\n") + "\n";
   const editor = document.getElementById("md-input");
-  const header = editor.value.match(HEAD_RE)?.[0].trim() || "";
+  const contestName =
+    document.getElementById("prob-contest-name")?.value.trim() ||
+    "Mongolian Intercollegiate Programming Contest";
+  const contestDate =
+    document.getElementById("prob-contest-meta")?.value.trim() || "2026-12-27";
+  const contestMeta = /^(\d{4})-(\d{2})-(\d{2})$/.test(contestDate)
+    ? contestDate.replace(/-/g, ".")
+    : contestDate;
+  const problemLabel =
+    document.getElementById("prob-problem-label")?.value.trim() || "";
+  let footerTemplate =
+    document.getElementById("prob-footer-template")?.value.trim() || "";
+  if (!problemLabel) {
+    footerTemplate = footerTemplate
+      .replace(/^Бодлого\s+/, "")
+      .trim();
+  } else if (!footerTemplate) {
+    footerTemplate = `${problemLabel} {letter}: {title}`;
+  }
+  const header = `<!-- header: ${contestName} · ${contestMeta} -->`;
+  const contest = `<!-- contest: ${contestName} | ${contestMeta} | ${footerTemplate} | ${problemLabel} -->`;
   const footer = editor.value.match(FOOT_RE)?.[0].trim() || "";
-  const metadata = [header, footer].filter(Boolean).join("\n");
+  const metadata = [header, contest, footer].filter(Boolean).join("\n");
 
   if (typeof closeImgPanel === "function") closeImgPanel();
   if (typeof setDocOpen === "function") setDocOpen(true);
@@ -533,11 +709,16 @@ function applyProblemsToEditor() {
   if (typeof recordEditorHistory === "function") recordEditorHistory();
   if (typeof render === "function") render();
   if (typeof setDirty === "function") setDirty(true);
-  closeProblemsModal();
+  closeProblemsModal(false);
   editor.focus();
+  scrollProblemsToTop();
+  showProblemsToast(
+    `${problemDrafts.length} бодлого амжилттай орууллаа.`,
+  );
   if (missingHeadingIndex !== -1) {
-    alert(
+    showProblemsToast(
       `Бодлого ${missingHeadingIndex + 1}-д # H1 гарчиг одоогоор алга байна. Засварлах цонхонд гарчиг болох мөрийн урд # нэмэхэд тухайн бодлогын хугацаа, санах ой гарчгийн доор автоматаар гарна.`,
+      "warning",
     );
   }
 }

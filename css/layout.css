@@ -532,6 +532,9 @@ textarea {
 }
 
 @media (max-width: 820px) {
+  .appbar {
+    padding: 0 10px;
+  }
   .brand-sub {
     display: none;
   }
@@ -548,5 +551,29 @@ textarea {
   #pane-editor {
     flex: 1 1 auto !important;
     border-bottom: 1px solid var(--border);
+  }
+}
+
+@media (max-width: 520px) {
+  .appbar-left,
+  .appbar-right {
+    gap: 6px;
+  }
+  .brand {
+    gap: 6px;
+  }
+  .brand-mark {
+    width: 30px;
+    height: 30px;
+  }
+  .brand-title {
+    max-width: 150px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .filechip,
+  .theme-btn {
+    display: none;
   }
 }
