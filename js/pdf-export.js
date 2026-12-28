@@ -439,20 +439,8 @@ function openPrintDocument(mode = "print") {
 
   const go = () => {
     win.focus();
-    let printStarted = false;
-    const closeWindow = () => {
-      if (win.closed) return;
-      if (!printStarted) return;
-      try {
-        win.close();
-      } catch (error) {
-        console.error("Print popup:", error);
-      }
-    };
-    win.addEventListener("afterprint", closeWindow, { once: true });
-    printStarted = true;
     win.print();
-    window.setTimeout(closeWindow, 1500);
+    win.close();
   };
   const run = () => {
     if (doc.fonts && doc.fonts.ready)
@@ -695,7 +683,7 @@ function saveLaTeX() {
 
 async function saveDocx() {
   try {
-    const docx = await import("https://cdn.jsdelivr.net/npm/docx@9.5.1/+esm");
+    const docx = await import("https://esm.sh/docx@9.5.1");
     const {
       Document,
       Packer,
@@ -707,9 +695,14 @@ async function saveDocx() {
       TableCell,
       WidthType,
       BorderStyle,
+      Header,
+      Footer,
+      PageNumber,
+      AlignmentType,
+      ImageRun,
     } = docx;
 
-    const docChildren = [];
+    let docChildren = [];
     const clone = preview.cloneNode(true);
     clone.querySelectorAll(".doc-head, .doc-foot").forEach((el) => el.remove());
 
@@ -940,19 +933,176 @@ async function saveDocx() {
       Array.from(element.childNodes).forEach((child) => appendBlock(child));
     };
 
-    Array.from(clone.childNodes).forEach((child) => appendBlock(child));
-    if (!docChildren.length) {
-      docChildren.push(new Paragraph({ children: [new TextRun("")] }));
+    const contestMatch = input.value.match(CONTEST_RE);
+    const contestParts =
+      contestMatch?.[1].split("|").map((part) => part.trim()) || [];
+    const contestName =
+      contestParts[0] || "Mongolian Intercollegiate Programming Contest";
+    const contestMeta = contestParts[1] || "2026.12.27";
+    const footerTemplate =
+      contestParts[2] || "Бодлого {letter}: {title}";
+    const problemLabel = contestParts[3] || "";
+    const logoData =
+      window.problemLogoData ||
+      sessionStorage.getItem("problemLogoData") ||
+      "";
+
+    const sourceProblems = [];
+    const sourceLines = input.value.replace(/\r\n?/g, "\n").split("\n");
+    let pendingLetter = "";
+    let currentProblem = null;
+    sourceLines.forEach((line) => {
+      const letterMatch = line.match(
+        /^[ \t]*<!--[ \t]*problem-letter:[ \t]*([^\s]+)[ \t]*-->[ \t]*$/i,
+      );
+      if (letterMatch) {
+        pendingLetter = letterMatch[1].trim();
+        return;
+      }
+      const h1Match = line.match(/^ {0,3}#[ \t]+(.+)$/);
+      if (h1Match) {
+        if (currentProblem) sourceProblems.push(currentProblem);
+        currentProblem = {
+          title: h1Match[1].replace(/<[^>]+>/g, "").trim(),
+          letter: pendingLetter || String.fromCharCode(65 + sourceProblems.length),
+          parts: [line],
+        };
+        pendingLetter = "";
+        return;
+      }
+      if (currentProblem) {
+        if (/^[ \t]*<!--[ \t]*pagebreak[ \t]*-->[ \t]*$/i.test(line)) {
+          currentProblem.parts.push("<!--PAGEBREAK-->");
+        } else {
+          currentProblem.parts.push(line);
+        }
+      }
+    });
+    if (currentProblem) sourceProblems.push(currentProblem);
+    if (!sourceProblems.length) {
+      sourceProblems.push({
+        title:
+          input.value.match(/^ {0,3}#[ \t]+(.+)$/m)?.[1]?.trim() || "Бодлого",
+        letter: "A",
+        parts: [input.value],
+      });
     }
 
-    const doc = new Document({
-      sections: [
-        {
-          properties: {},
-          children: docChildren,
+    const dataUrlToBytes = (dataUrl) => {
+      try {
+        const base64 = dataUrl.split(",")[1] || "";
+        const binary = atob(base64);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) {
+          bytes[i] = binary.charCodeAt(i);
+        }
+        return bytes;
+      } catch (error) {
+        return null;
+      }
+    };
+
+    const logoBytes = /^data:image\/(?:png|jpeg|webp);base64,/i.test(logoData)
+      ? dataUrlToBytes(logoData)
+      : null;
+
+    const sections = sourceProblems.map((problem, problemIndex) => {
+      docChildren = [];
+      const explicitParts = problem.parts.join("\n").split("<!--PAGEBREAK-->");
+
+      explicitParts.forEach((part, partIndex) => {
+        const cleaned = part.trim();
+        if (!cleaned) return;
+        if (partIndex > 0) {
+          docChildren.push(
+            new Paragraph({
+              pageBreakBefore: true,
+              children: [new TextRun("")],
+            }),
+          );
+        }
+        const temp = document.createElement("div");
+        temp.innerHTML = renderMath(parseMd(expandImages(cleaned)));
+        Array.from(temp.childNodes).forEach((child) => appendBlock(child));
+      });
+
+      if (!docChildren.length) {
+        docChildren.push(new Paragraph({ children: [new TextRun("")] }));
+      }
+
+      const headerChildren = [];
+      const headerLeftRuns = [];
+      if (logoBytes) {
+        headerLeftRuns.push(
+          new ImageRun({
+            data: logoBytes,
+            transformation: { width: 144, height: 60 },
+          }),
+        );
+      }
+      headerLeftRuns.push(
+        new TextRun({
+          text: contestName,
+          bold: true,
+          color: "2563EB",
+        }),
+        new TextRun({
+          text: `\n${contestMeta}`,
+          size: 18,
+          color: "475569",
+        }),
+      );
+      headerChildren.push(
+        new Paragraph({
+          children: headerLeftRuns,
+          alignment: AlignmentType.LEFT,
+        }),
+      );
+      headerChildren.push(
+        new Paragraph({
+          children: [
+            new TextRun({
+              text: `${problemLabel ? problemLabel + " " : ""}${problem.letter}`,
+              bold: true,
+              color: "2563EB",
+              size: 32,
+            }),
+          ],
+          alignment: AlignmentType.RIGHT,
+        }),
+      );
+
+      const footerChildren = [
+        new Paragraph({
+          children: [
+            new TextRun(
+              footerTemplate
+                .replace(/\{letter\}/gi, problem.letter)
+                .replace(/\{title\}/gi, problem.title),
+            ),
+            new TextRun({ text: " | Хуудас " }),
+            new TextRun({ children: [PageNumber.CURRENT] }),
+          ],
+        }),
+      ];
+
+      return {
+        properties: {
+          page: {
+            pageNumbers: { start: 1 },
+          },
         },
-      ],
+        headers: {
+          default: new Header({ children: headerChildren }),
+        },
+        footers: {
+          default: new Footer({ children: footerChildren }),
+        },
+        children: docChildren,
+      };
     });
+
+    const doc = new Document({ sections });
     const blob = await Packer.toBlob(doc);
     downloadBlob(blob, exportFileName("docx"));
   } catch (error) {
